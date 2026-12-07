@@ -48,7 +48,8 @@ export default function Home() {
 
       {kpis.ultima_atualizacao && (
         <p className="text-center text-xs text-texto-suave">
-          Última atualização: {kpis.ultima_atualizacao}
+          Última atualização dos dados: {kpis.ultima_atualizacao}
+          {kpis.ultima_atualizacao_autor && ` · carga feita por ${kpis.ultima_atualizacao_autor}`}
         </p>
       )}
     </div>

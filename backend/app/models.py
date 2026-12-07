@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Text, Date, Float
+from sqlalchemy import Column, Integer, String, Text, Date, DateTime, Float
 from app.database import Base
 
 class ProjetoPDI(Base):
@@ -156,3 +156,12 @@ class Usuario(Base):
     id = Column(Integer, primary_key=True, index=True)
     username = Column(String, unique=True, nullable=False, index=True)
     senha_hash = Column(String, nullable=False)
+
+class Carga(Base):
+    """Uma importação das planilhas: quando foi feita, por quem e quais arquivos entraram."""
+    __tablename__ = "cargas"
+
+    id = Column(Integer, primary_key=True, index=True)
+    realizada_em = Column(DateTime, nullable=False, index=True)  # UTC, sem fuso
+    autor = Column(String, nullable=True)
+    arquivos = Column(Text, nullable=True)  # nomes separados por vírgula

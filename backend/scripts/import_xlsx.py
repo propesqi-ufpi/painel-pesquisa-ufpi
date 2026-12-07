@@ -1,9 +1,12 @@
-import sys
+import getpass
 import os
+import sys
+from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app.database import SessionLocal
+from app.models import Carga
 from scripts.importers import (
     importar_projetos_pdi,
     importar_projetos_finep,
@@ -31,21 +34,44 @@ ETAPAS = [
 ]
 
 
+def registrar_carga(db, arquivos):
+    """Grava a carga em `cargas`: é a data de "Última atualização" do painel.
+
+    O autor vem de CARGA_AUTOR ou, sem ela, do usuário do sistema.
+    """
+    autor = os.getenv("CARGA_AUTOR") or getpass.getuser()
+    db.add(Carga(
+        realizada_em=datetime.now(timezone.utc).replace(tzinfo=None),
+        autor=autor,
+        arquivos=", ".join(arquivos),
+    ))
+    db.commit()
+    print(f"\n  Carga registrada ({len(arquivos)} arquivo(s), autor: {autor}).")
+
+
 def main():
     print("=" * 60)
     print("  IMPORTAÇÃO COMPLETA — Painel de Pesquisa e Inovação")
     print("=" * 60)
 
     db = SessionLocal()
+    importados = []
     try:
         for fn, arquivo in ETAPAS:
             caminho = os.path.join(BASE, arquivo)
             print(f"\n▶ {fn.__name__} ({arquivo})")
             print("-" * 60)
+            if not os.path.exists(caminho):
+                print(f"  [Pulado] {arquivo} não encontrado em {BASE}")
+                continue
             try:
                 fn(caminho, db)
+                importados.append(arquivo)
             except Exception as e:
+                db.rollback()
                 print(f"  [FALHA CRÍTICA] {fn.__name__}: {e}")
+        if importados:
+            registrar_carga(db, importados)
     finally:
         db.close()
 

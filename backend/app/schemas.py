@@ -1,3 +1,5 @@
+from typing import Optional
+
 from pydantic import BaseModel
 from datetime import date
 
@@ -161,6 +163,7 @@ class KPIsOut(BaseModel):
     total_incubadas: int
     total_pos_graduacao: int
     total_laboratorios: int
-    ultima_atualizacao: str
+    ultima_atualizacao: Optional[str] = None
+    ultima_atualizacao_autor: Optional[str] = None
 
     model_config = {"from_attributes": True}
