@@ -18,12 +18,13 @@ vi.mock('../../api/index.js', () => ({
   getFiltrosPDI:      vi.fn(),
   getPorAreaPDI:      vi.fn(),
   getPorCentroPDI:    vi.fn(),
+  getPorCoordenadorPDI: vi.fn(),
   getProjetosPDI:     vi.fn(),
 }))
 
 import {
   getKPIsProjetosPDI, getFiltrosPDI,
-  getPorAreaPDI, getPorCentroPDI, getProjetosPDI,
+  getPorAreaPDI, getPorCentroPDI, getPorCoordenadorPDI, getProjetosPDI,
 } from '../../api/index.js'
 import ProjetosPDI from '../../pages/ProjetosPDI'
 
@@ -46,6 +47,7 @@ function setup() {
   getFiltrosPDI.mockResolvedValue(filtrosMock)
   getPorAreaPDI.mockResolvedValue([{ area: 'Ciências Exatas', total: 30 }])
   getPorCentroPDI.mockResolvedValue([{ centro: 'CCA', total: 20 }])
+  getPorCoordenadorPDI.mockResolvedValue([{ coordenador: 'Ana Sousa', total: 7 }])
   getProjetosPDI.mockResolvedValue(projetosMock)
 }
 
@@ -119,5 +121,28 @@ describe('ProjetosPDI', () => {
     await waitFor(() =>
       expect(screen.getByText(/CSV/)).toBeInTheDocument()
     )
+  })
+
+  describe('coordenadores (DAD-04)', () => {
+    it('mostra o gráfico de coordenadores com mais projetos', async () => {
+      renderPage()
+      expect(await screen.findByText('Coordenadores com mais projetos (10 primeiros)')).toBeInTheDocument()
+      await waitFor(() => expect(getPorCoordenadorPDI).toHaveBeenCalled())
+    })
+
+    it('filtro de coordenador vindo da URL vira chip e vai para a API', async () => {
+      render(<MemoryRouter initialEntries={['/?coordenador=Ana%20Sousa']}><ProjetosPDI /></MemoryRouter>)
+      expect(await screen.findByRole('button', { name: 'Remover filtro Coordenador: Ana Sousa' })).toBeInTheDocument()
+      await waitFor(() => expect(getProjetosPDI).toHaveBeenCalledWith(expect.objectContaining({ coordenador: ['Ana Sousa'] })))
+      // o próprio gráfico ignora o filtro de coordenador, para continuar mostrando todos
+      expect(getPorCoordenadorPDI).toHaveBeenCalledWith(expect.not.objectContaining({ coordenador: expect.anything() }))
+      expect(getPorAreaPDI).toHaveBeenCalledWith(expect.objectContaining({ coordenador: ['Ana Sousa'] }))
+    })
+
+    it('remover o chip tira o coordenador do filtro', async () => {
+      render(<MemoryRouter initialEntries={['/?coordenador=Ana%20Sousa']}><ProjetosPDI /></MemoryRouter>)
+      fireEvent.click(await screen.findByRole('button', { name: 'Remover filtro Coordenador: Ana Sousa' }))
+      await waitFor(() => expect(screen.queryByRole('button', { name: /Remover filtro Coordenador/ })).toBeNull())
+    })
   })
 })

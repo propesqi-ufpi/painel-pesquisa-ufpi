@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { getKPIsProjetosPDI, getFiltrosPDI, getPorAreaPDI, getPorCentroPDI, getProjetosPDI } from '../api/index.js'
+import { getKPIsProjetosPDI, getFiltrosPDI, getPorAreaPDI, getPorCentroPDI, getPorCoordenadorPDI, getProjetosPDI } from '../api/index.js'
 import CardMetrica from '../components/CardMetrica'
 import SkeletonCard from '../components/SkeletonCard'
 import ChipsFiltros from '../components/ChipsFiltros'
@@ -24,6 +24,7 @@ const FILTROS = {
   natureza:    'lista',
   area:        'lista',
   situacao:    'lista',
+  coordenador: 'lista', // vem do clique no gráfico de coordenadores (DAD-04)
 }
 
 const COLUNAS = [
@@ -44,9 +45,11 @@ export default function ProjetosPDI() {
   const [filtroNatureza, setFiltroNatureza] = campo('natureza')
   const [filtroArea, setFiltroArea] = campo('area')
   const [filtroSituacao, setFiltroSituacao] = campo('situacao')
+  const [filtroCoordenador, setFiltroCoordenador] = campo('coordenador')
 
   const refGraficoArea   = useRef(null)
   const refGraficoCentro = useRef(null)
+  const refGraficoCoordenador = useRef(null)
 
   const [kpis, loadingKpis] = useBusca(getKPIsProjetosPDI, 'kpis', {})
   const [opcoes] = useBusca(() => getFiltrosPDI(filtrosAtivos), filtrosAtivos, {})
@@ -55,8 +58,9 @@ export default function ProjetosPDI() {
     () => Promise.all([
       getPorAreaPDI(semChave(filtrosAtivos, 'area')),
       getPorCentroPDI(semChave(filtrosAtivos, 'centro')),
-    ]).then(([area, centro]) => ({ area, centro })),
-    filtrosAtivos, { area: [], centro: [] })
+      getPorCoordenadorPDI(semChave(filtrosAtivos, 'coordenador')),
+    ]).then(([area, centro, coordenador]) => ({ area, centro, coordenador })),
+    filtrosAtivos, { area: [], centro: [], coordenador: [] })
   const dadosPorArea = graficos.area
   const dadosPorCentro = graficos.centro
   const [projetos, loadingTabela] = useBusca(
@@ -64,6 +68,7 @@ export default function ProjetosPDI() {
 
   const alternarArea   = (v) => setFiltroArea((atual) => alternarValor(atual, v))
   const alternarCentro = (v) => setFiltroCentro((atual) => alternarValor(atual, v))
+  const alternarCoordenador = (v) => setFiltroCoordenador((atual) => alternarValor(atual, v))
 
   // Mesmos campos nos seletores e nos chips de filtros ativos.
   const campos = [
@@ -74,6 +79,8 @@ export default function ProjetosPDI() {
     { rotulo: 'Área', valor: filtroArea, alterar: setFiltroArea, opcoes: opcoesFiltro(opcoes.areas) },
     { rotulo: 'Situação', valor: filtroSituacao, alterar: setFiltroSituacao, opcoes: opcoesFiltro(opcoes.situacoes) },
   ]
+  // Coordenador não tem seletor (são mais de 1.500 pessoas): entra pelo gráfico e sai pelo chip.
+  const camposChips = [...campos, { rotulo: 'Coordenador', valor: filtroCoordenador, alterar: setFiltroCoordenador }]
 
   return (
     <div className="pagina-com-tabela">
@@ -104,7 +111,7 @@ export default function ProjetosPDI() {
         </div>
       </div>
 
-      <ChipsFiltros campos={campos} onLimpar={limparFiltros} />
+      <ChipsFiltros campos={camposChips} onLimpar={limparFiltros} />
 
       {/* ── Linha 2: Gráficos + Tabela ── */}
       {/* Gráficos lado a lado */}
@@ -141,6 +148,23 @@ export default function ProjetosPDI() {
           </div>
           <div className="flex justify-end mt-1">
             <BotaoExportarPNG refGrafico={refGraficoCentro} nomeArquivo="projetos_por_centro" />
+          </div>
+        </div>
+
+        <div className="bg-superficie rounded-xl p-3 shadow-sm lg:col-span-2">
+          <div ref={refGraficoCoordenador}>
+            <h2 className="text-xs font-semibold text-center text-texto mb-2">
+              Coordenadores com mais projetos (10 primeiros)
+            </h2>
+            <DicaFiltro />
+            {loadingGraficos ? (
+              <div className="h-40 flex items-center justify-center text-texto-suave text-xs">Carregando…</div>
+            ) : (
+              <BarrasHorizontais dados={graficos.coordenador} categoria="coordenador" selecionados={filtroCoordenador} onAlternar={alternarCoordenador} nomeSerie="Projetos" alturaMax={310} />
+            )}
+          </div>
+          <div className="flex justify-end mt-1">
+            <BotaoExportarPNG refGrafico={refGraficoCoordenador} nomeArquivo="projetos_por_coordenador" />
           </div>
         </div>
       </div>
