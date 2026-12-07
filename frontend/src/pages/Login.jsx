@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import LoadingSpinner from '../components/LoadingSpinner'
 import { Brasao } from '../components/Marca'
@@ -101,13 +101,7 @@ export default function Login() {
         {/* Rodapé */}
         <div className="px-8 pb-7 text-center">
           <p className="text-sm text-texto-suave">
-            Não tem cadastro?{' '}
-            <Link
-              to="/cadastro"
-              className="text-azul font-medium hover:underline"
-            >
-              Cadastre-se agora
-            </Link>
+            Sem acesso? Peça uma conta à coordenação da PROPESQI.
           </p>
         </div>
       </div>

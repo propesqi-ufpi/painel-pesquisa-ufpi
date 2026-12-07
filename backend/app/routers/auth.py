@@ -8,6 +8,8 @@ from app.auth import (
     LoginForm,
     Token,
     criar_token,
+    eh_admin,
+    exigir_admin,
     verificar_autenticacao,
     verificar_senha,
     gerar_hash,
@@ -45,24 +47,31 @@ def login(form: LoginForm, db: Session = Depends(get_db)):
     )
 
 
+# O cadastro é feito por um administrador logado: o painel não aceita
+# autocadastro, senão qualquer pessoa criaria uma conta e veria os dados.
 @router.post("/cadastro", status_code=201)
-def cadastro(form: CadastroForm, db: Session = Depends(get_db)):
-    if len(form.username.strip()) < 3:
+def cadastro(
+    form: CadastroForm,
+    db: Session = Depends(get_db),
+    _admin: dict = Depends(exigir_admin),
+):
+    username = form.username.strip()
+    if len(username) < 3:
         raise HTTPException(status_code=400, detail="Usuário deve ter pelo menos 3 caracteres")
     if len(form.password) < 6:
         raise HTTPException(status_code=400, detail="Senha deve ter pelo menos 6 caracteres")
-    if form.username == ADMIN_USERNAME:
+    if username == ADMIN_USERNAME:
         raise HTTPException(status_code=400, detail="Nome de usuário indisponível")
 
-    existente = db.query(Usuario).filter(Usuario.username == form.username).first()
+    existente = db.query(Usuario).filter(Usuario.username == username).first()
     if existente:
         raise HTTPException(status_code=400, detail="Usuário já cadastrado")
 
-    db.add(Usuario(username=form.username.strip(), senha_hash=gerar_hash(form.password)))
+    db.add(Usuario(username=username, senha_hash=gerar_hash(form.password)))
     db.commit()
     return {"mensagem": "Usuário cadastrado com sucesso"}
 
 
 @router.get("/me")
 def me(payload: dict = Depends(verificar_autenticacao)):
-    return {"username": payload["sub"]}
+    return {"username": payload["sub"], "admin": eh_admin(payload["sub"])}

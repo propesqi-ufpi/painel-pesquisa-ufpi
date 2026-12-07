@@ -84,10 +84,11 @@ describe('Cadastro', () => {
     preencher('usuario', 'senha123', 'senha123')
     fireEvent.click(screen.getByRole('button', { name: /Cadastrar/ }))
     await waitFor(() =>
-      expect(
-        screen.getByText(/Cadastro realizado com sucesso/)
-      ).toBeInTheDocument()
+      expect(screen.getByRole('status')).toHaveTextContent('Conta usuario criada')
     )
+    // O formulário fica limpo para cadastrar a próxima pessoa.
+    expect(screen.getByLabelText('Usuário')).toHaveValue('')
+    expect(screen.getByLabelText('Senha')).toHaveValue('')
   })
 
   // React 19 async form actions surface the mock rejection at the process
@@ -117,8 +118,8 @@ describe('Cadastro', () => {
     )
   })
 
-  it('link para login está presente', () => {
+  it('link de volta ao painel está presente', () => {
     renderCadastro()
-    expect(screen.getByRole('link', { name: /Fazer login/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Voltar ao painel/ })).toHaveAttribute('href', '/')
   })
 })
