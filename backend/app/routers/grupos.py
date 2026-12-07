@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Query, HTTPException, status
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 from app import models, schemas
-from app.filtros import em_lista
+from app.filtros import em_lista, juntar_variantes
 from app.dependencies import get_db, verificar_autenticacao
 
 router = APIRouter(prefix="/grupos", tags=["Grupos de Pesquisa"])
@@ -76,7 +76,7 @@ def grupos_por_area(
         .order_by(func.count(_G.id).desc())
         .all()
     )
-    return [{"area": r.area_predominante, "total": r.total} for r in rows]
+    return [{"area": c, "total": t} for c, t in juntar_variantes(rows)]
 
 
 @router.get("", response_model=list[schemas.GrupoPesquisaOut])

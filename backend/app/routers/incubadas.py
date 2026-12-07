@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Query, HTTPException, status
 from sqlalchemy import func, distinct
 from sqlalchemy.orm import Session
 from app import models, schemas
-from app.filtros import em_lista
+from app.filtros import em_lista, juntar_variantes
 from app.dependencies import get_db, verificar_autenticacao
 
 router = APIRouter(prefix="/incubadas", tags=["Empresas Incubadas"])
@@ -75,7 +75,7 @@ def incubadas_por_incubadora(
     q = q.filter(_E.incubadora != None)
     q = _filtrar_incubadas(q, incubadora, situacao)
     rows = q.group_by(_E.incubadora).order_by(func.count(_E.id).desc()).all()
-    return [{"incubadora": r.incubadora, "total": r.total} for r in rows]
+    return [{"incubadora": c, "total": t} for c, t in juntar_variantes(rows)]
 
 
 @router.get("", response_model=list[schemas.EmpresaIncubadaOut])

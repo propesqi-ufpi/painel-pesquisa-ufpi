@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, Query, HTTPException, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 from app import models, schemas
-from app.filtros import em_lista
+from app.filtros import em_lista, juntar_variantes
 from app.dependencies import get_db, verificar_autenticacao
 
 router = APIRouter(prefix="/finep", tags=["FINEP"])
@@ -121,8 +121,8 @@ def finep_por_centro(
         .all()
     )
     return [
-        {"centro": r.centro, "valor_mi": round((r.valor_total or 0) / 1_000_000, 2)}
-        for r in rows
+        {"centro": centro, "valor_mi": round(valor / 1_000_000, 2)}
+        for centro, valor in juntar_variantes((r.centro, r.valor_total) for r in rows)
     ]
 
 
