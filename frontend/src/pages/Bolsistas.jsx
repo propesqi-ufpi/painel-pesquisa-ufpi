@@ -130,9 +130,9 @@ export default function Bolsistas() {
       {/* ── Gráfico por campus; a lista vem embaixo, na largura toda ── */}
       <div className="bg-superficie rounded-xl p-3 shadow-sm flex flex-col">
         <div ref={refGrafico} className="flex flex-col">
-          <h3 className="text-xs font-semibold text-center text-texto mb-2">
+          <h2 className="text-xs font-semibold text-center text-texto mb-2">
             Bolsistas por Campus/Centro
-          </h3>
+          </h2>
           <DicaFiltro />
           {loadingGrafico ? (
             <div className="h-48 flex items-center justify-center text-texto-suave text-xs">Carregando…</div>
@@ -148,10 +148,10 @@ export default function Bolsistas() {
       {/* Lista */}
       <div className="cartao-tabela">
         <div className="flex items-center justify-between mb-2 flex-shrink-0">
-          <h3 className="text-xs font-semibold text-texto">
+          <h2 className="text-xs font-semibold text-texto">
             Lista de Bolsistas
             {!loadingTabela && <span className="ml-1 font-normal text-texto-suave">({formatarNumero(bolsistas.length)})</span>}
-          </h3>
+          </h2>
           <BotaoExportarCSV dados={bolsistas} nomeArquivo="bolsistas" colunas={COLUNAS} />
         </div>
         <div className="cartao-tabela-corpo">

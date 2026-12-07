@@ -126,9 +126,9 @@ export default function ProjetosFinep() {
         {/* Donut */}
         <div className="bg-superficie rounded-xl p-3 shadow-sm flex flex-col">
           <div ref={refGraficoDonut} className="flex-1 flex flex-col">
-            <h3 className="text-xs font-semibold text-center text-texto mb-2">
+            <h2 className="text-xs font-semibold text-center text-texto mb-2">
               Relação: Internos x Externos
-            </h3>
+            </h2>
             <DicaFiltro />
             {loadingGraficos ? (
               <div className="h-48 flex items-center justify-center text-texto-suave text-xs">Carregando…</div>
@@ -152,9 +152,9 @@ export default function ProjetosFinep() {
         {/* Barras */}
         <div className="bg-superficie rounded-xl p-3 shadow-sm flex flex-col">
           <div ref={refGraficoCentro} className="flex-1">
-            <h3 className="text-xs font-semibold text-center text-texto mb-2">
+            <h2 className="text-xs font-semibold text-center text-texto mb-2">
               Valor Total de Fomento por Centro/Campi
-            </h3>
+            </h2>
             <DicaFiltro />
             {loadingGraficos ? (
               <div className="h-48 flex items-center justify-center text-texto-suave text-xs">Carregando…</div>

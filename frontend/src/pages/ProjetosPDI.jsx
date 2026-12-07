@@ -139,9 +139,9 @@ export default function ProjetosPDI() {
 
         <div className="bg-superficie rounded-xl p-3 shadow-sm">
           <div ref={refGraficoArea}>
-            <h3 className="text-xs font-semibold text-center text-texto mb-2">
+            <h2 className="text-xs font-semibold text-center text-texto mb-2">
               Nº de Projetos x Área do Conhecimento
-            </h3>
+            </h2>
             <DicaFiltro />
             {loadingGraficos ? (
               <div className="h-40 flex items-center justify-center text-texto-suave text-xs">Carregando…</div>
@@ -156,9 +156,9 @@ export default function ProjetosPDI() {
 
         <div className="bg-superficie rounded-xl p-3 shadow-sm">
           <div ref={refGraficoCentro}>
-            <h3 className="text-xs font-semibold text-center text-texto mb-2">
+            <h2 className="text-xs font-semibold text-center text-texto mb-2">
               Nº de Projetos x Centros/Campus
-            </h3>
+            </h2>
             <DicaFiltro />
             {loadingGraficos ? (
               <div className="h-40 flex items-center justify-center text-texto-suave text-xs">Carregando…</div>
@@ -175,9 +175,9 @@ export default function ProjetosPDI() {
       {/* Tabela */}
       <div className="cartao-tabela">
         <div className="flex items-center justify-between mb-2 flex-shrink-0">
-          <h3 className="text-xs font-semibold text-texto">
+          <h2 className="text-xs font-semibold text-texto">
             Informações dos Projetos de Pesquisas
-          </h3>
+          </h2>
           <BotaoExportarCSV dados={projetos} nomeArquivo="projetos_pdi" colunas={COLUNAS} />
         </div>
         <div className="cartao-tabela-corpo">
