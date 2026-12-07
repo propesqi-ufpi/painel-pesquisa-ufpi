@@ -54,7 +54,16 @@ describe('Home', () => {
     getKPIs.mockResolvedValue(kpisMock)
     renderHome()
     await waitFor(() =>
-      expect(screen.getByText(/Última atualização: 08\/02\/2026/)).toBeInTheDocument()
+      expect(screen.getByText(/Última atualização dos dados: 08\/02\/2026/)).toBeInTheDocument()
+    )
+    expect(screen.queryByText(/carga feita por/)).toBeNull()
+  })
+
+  it('mostra quem fez a última carga quando a API informa (DAD-08)', async () => {
+    getKPIs.mockResolvedValue({ ...kpisMock, ultima_atualizacao_autor: 'maria' })
+    renderHome()
+    await waitFor(() =>
+      expect(screen.getByText(/08\/02\/2026 · carga feita por maria/)).toBeInTheDocument()
     )
   })
 

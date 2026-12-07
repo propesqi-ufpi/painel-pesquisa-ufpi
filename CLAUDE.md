@@ -94,7 +94,7 @@ app/
 
 - **Models vs schemas naming divergence**: some SQLAlchemy model class names differ from table names (e.g., `ProducaoAnual` maps to `metricas_producao_anual`; `VitrineProducao` maps to `propriedades_intelectuais_detalhado`). Always check `__tablename__` in `models.py`.
 - **ProjetoPDI table is not yet populated** — noted in both `models.py` and `schemas.py` with a comment; the importer stub is commented out in `scripts/importers/projetos.py`.
-- **`ULTIMA_ATUALIZACAO` env var** controls the date shown in the dashboard KPI response (defaults to `"08/02/2026"`).
+- **Last update date** comes from the most recent row in `cargas`, written by `scripts/import_xlsx.py` (author from `CARGA_AUTOR` or the OS user). `ULTIMA_ATUALIZACAO` is only a fallback while no load is recorded or the table is missing.
 - **Importer column normalization**: `normalizar_colunas()` strips whitespace, lowercases, replaces spaces with `_`, and removes non-word characters from Excel column headers. When mapping a new sheet, print normalized column names first to see what keys to use.
 - **CORS** is configured to allow only `http://localhost:3000` (the expected Next.js frontend port).
 

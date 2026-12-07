@@ -1,11 +1,34 @@
 from fastapi import APIRouter, Depends
+from datetime import timedelta, timezone
+
 from sqlalchemy import func, or_
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from app import models, schemas
 from app.dependencies import get_db, verificar_autenticacao
 import os
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
+
+# Teresina não tem horário de verão: UTC-3 o ano todo.
+_FUSO_TERESINA = timezone(timedelta(hours=-3))
+
+
+def ultima_carga(db: Session) -> tuple[str | None, str | None]:
+    """Data (dd/mm/aaaa, horário de Teresina) e autor da importação mais recente.
+
+    Sem nenhuma carga registrada, ou se a tabela `cargas` ainda não existe no
+    banco (migração não aplicada), usa a variável ULTIMA_ATUALIZACAO.
+    """
+    try:
+        carga = db.query(models.Carga).order_by(models.Carga.realizada_em.desc()).first()
+    except SQLAlchemyError:
+        db.rollback()
+        carga = None
+    if carga is None:
+        return os.getenv("ULTIMA_ATUALIZACAO") or None, None
+    local = carga.realizada_em.replace(tzinfo=timezone.utc).astimezone(_FUSO_TERESINA)
+    return local.strftime("%d/%m/%Y"), carga.autor
 
 
 @router.get("/kpis", response_model=schemas.KPIsOut)
@@ -72,6 +95,8 @@ def get_kpis(
         .scalar() or 0
     )
 
+    data_carga, autor_carga = ultima_carga(db)
+
     return {
         "total_projetos_pdi":         total_pdi,
         "total_projetos_finep":       total_finep,
@@ -82,5 +107,6 @@ def get_kpis(
         "total_incubadas":            total_incubadas,
         "total_pos_graduacao":        total_pos,
         "total_laboratorios":         total_labs,
-        "ultima_atualizacao":         os.getenv("ULTIMA_ATUALIZACAO", "08/02/2026"),
+        "ultima_atualizacao":         data_carga,
+        "ultima_atualizacao_autor":   autor_carga,
     }

@@ -121,7 +121,8 @@ As configurações sensíveis da aplicação são lidas de um arquivo `.env`, nu
 | `SECRET_KEY` | Chave usada para assinar os *tokens* JWT (algoritmo HS256) |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD_HASH` | Credenciais do usuário administrador padrão |
 | `ALLOWED_ORIGINS` | Origens permitidas pelo CORS (padrão: `localhost:3000`, `localhost:5173`) |
-| `ULTIMA_ATUALIZACAO` | Data de referência exibida no *dashboard* como última atualização dos dados |
+| `ULTIMA_ATUALIZACAO` | Data exibida como última atualização **só enquanto não houver carga registrada** na tabela `cargas` |
+| `CARGA_AUTOR` | Nome gravado como autor da carga por `scripts/import_xlsx.py` (padrão: usuário do sistema) |
  
 ## Módulos do sistema
  
