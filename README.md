@@ -97,6 +97,17 @@ docker compose exec api python scripts/import_xlsx.py
 ```
  
 > Esse comando dispara os *importers* específicos de cada domínio (projetos, produção intelectual, núcleos, bolsistas, grupos de pesquisa, infraestrutura), normalizando os dados antes da persistência.
+
+Ao final, a importação mostra o **relatório de qualidade da carga** e o guarda na tabela `cargas`. Ele traz:
+
+- linhas lidas, gravadas e descartadas de cada aba, com a linha do Excel e o motivo (por exemplo, "linha 57: TÍTULO vazio");
+- colunas vazias;
+- erros de fórmula do Excel (`#N/D`, `#REF!`…) e células vazias gravadas como "nan";
+- títulos repetidos e grafias diferentes do mesmo valor ("CNPQ" e "CNPq");
+- nomes de pessoas com "e" ambíguo;
+- queda de mais de 10% no número de linhas em relação à carga anterior.
+
+A carga nunca é bloqueada: o relatório só avisa. Para ver o relatório do banco atual sem importar nada, rode `python scripts/relatorio_qualidade.py` (ou com `--json`, para o relatório completo). Administradores também consultam o histórico em `GET /cargas` e o relatório da última carga em `GET /cargas/ultima/qualidade`.
  
 ### 4. Acessar a aplicação
  
@@ -242,7 +253,8 @@ http://localhost:8000/docs
 │   │   ├── dependencies.py    # Injeção de dependências (sessão de banco)
 │   │   └── routers/           # Endpoints REST, um arquivo por domínio
 │   ├── scripts/
-│   │   ├── import_xlsx.py     # Script orquestrador da importação (registra a carga)
+│   │   ├── import_xlsx.py     # Script orquestrador da importação (registra a carga e o relatório)
+│   │   ├── relatorio_qualidade.py  # Relatório de qualidade do banco atual
 │   │   ├── usuarios.py        # Lista, cria e remove contas no banco
 │   │   └── importers/         # Rotinas de importação por domínio
 │   ├── data/xlsx/              # Planilhas de origem dos dados

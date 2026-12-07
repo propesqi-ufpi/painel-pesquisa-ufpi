@@ -7,6 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app.database import SessionLocal
 from app.models import Carga
+from app.qualidade import avaliar_carga, resumo_em_texto
 from scripts.importers import (
     importar_projetos_pdi,
     importar_projetos_finep,
@@ -34,16 +35,18 @@ ETAPAS = [
 ]
 
 
-def registrar_carga(db, arquivos):
+def registrar_carga(db, arquivos, relatorio=None):
     """Grava a carga em `cargas`: é a data de "Última atualização" do painel.
 
-    O autor vem de CARGA_AUTOR ou, sem ela, do usuário do sistema.
+    O autor vem de CARGA_AUTOR ou, sem ela, do usuário do sistema. O relatório
+    de qualidade (DAD-05) fica guardado junto.
     """
     autor = os.getenv("CARGA_AUTOR") or getpass.getuser()
     db.add(Carga(
         realizada_em=datetime.now(timezone.utc).replace(tzinfo=None),
         autor=autor,
         arquivos=", ".join(arquivos),
+        relatorio=relatorio,
     ))
     db.commit()
     print(f"\n  Carga registrada ({len(arquivos)} arquivo(s), autor: {autor}).")
@@ -55,7 +58,7 @@ def main():
     print("=" * 60)
 
     db = SessionLocal()
-    importados = []
+    importados, relatorios = [], []
     try:
         for fn, arquivo in ETAPAS:
             caminho = os.path.join(BASE, arquivo)
@@ -65,13 +68,24 @@ def main():
                 print(f"  [Pulado] {arquivo} não encontrado em {BASE}")
                 continue
             try:
-                fn(caminho, db)
+                relatorios += [r.como_dict() for r in fn(caminho, db) or []]
                 importados.append(arquivo)
             except Exception as e:
                 db.rollback()
                 print(f"  [FALHA CRÍTICA] {fn.__name__}: {e}")
         if importados:
-            registrar_carga(db, importados)
+            anterior = (
+                db.query(Carga.relatorio)
+                .filter(Carga.relatorio.isnot(None))
+                .order_by(Carga.realizada_em.desc())
+                .first()
+            )
+            relatorio = avaliar_carga(db, relatorios, anterior[0] if anterior else None)
+            print("\n" + "=" * 60)
+            print("  QUALIDADE DA CARGA")
+            print("=" * 60)
+            print(resumo_em_texto(relatorio))
+            registrar_carga(db, importados, relatorio)
     finally:
         db.close()
 

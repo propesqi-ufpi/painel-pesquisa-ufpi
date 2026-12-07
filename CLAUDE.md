@@ -54,6 +54,7 @@ scripts/
   import_xlsx.py   # runs every importer, then records a row in `cargas`
   importers/       # one per domain; normalizar_colunas() normalizes headers
   usuarios.py      # listar | criar <usuario> | remover <usuario>
+  relatorio_qualidade.py  # quality report of the current database (--json for full)
 ```
 
 ### Key design decisions
@@ -63,7 +64,8 @@ scripts/
 - **Charts** group with `juntar_variantes()`, so "CT" and " ct " become one bar. Stored data is never rewritten for display.
 - **Last update date** comes from the most recent row in `cargas` (author from `CARGA_AUTOR` or the OS user), shown in Teresina time (UTC-3). `ULTIMA_ATUALIZACAO` is only a fallback while no load is recorded or the table is missing.
 - **Model vs table naming:** some classes differ from table names (`ProducaoAnual` → `metricas_producao_anual`, `VitrineProducao` → `propriedades_intelectuais_detalhado`). Always check `__tablename__`.
-- **Importers:** when mapping a new sheet, print the normalized column names first to see which keys to use. Missing files are skipped and not counted in the load.
+- **Importers:** when mapping a new sheet, print the normalized column names first to see which keys to use. Missing files are skipped and not counted in the load. Each importer builds rows through `processar()` and returns `Relatorio` objects (read / inserted / discarded rows with the Excel line and reason); required fields use `obrigatorio()` / `obrigatorio_int()` so an empty cell discards the row instead of storing "nan".
+- **Load quality report** (`app/qualidade.py`): after importing, `avaliar_carga()` checks the stored data (empty columns, Excel errors, repeated titles, spelling variants, ambiguous names, drop vs previous load) and the result is saved in `cargas.relatorio`. Admins read it at `/cargas` and `/cargas/ultima/qualidade`; `scripts/relatorio_qualidade.py` prints it for the current database. It never blocks a load.
 - **Migrations:** after model changes, `alembic revision --autogenerate -m "..."`, review the file, and remember production (Neon) needs `alembic upgrade head` after the merge.
 
 ## Frontend (`frontend/`)
