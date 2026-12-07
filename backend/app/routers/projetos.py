@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Query, HTTPException, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 from app import models, schemas
-from app.filtros import em_lista
+from app.filtros import em_lista, juntar_variantes
 from app.dependencies import get_db, verificar_autenticacao
 
 router = APIRouter(prefix="/projetos", tags=["Projetos"])
@@ -92,7 +92,7 @@ def pdi_por_area(
     q = q.filter(_PDI.area != None, _PDI.area != "--")
     q = _filtrar_pdi(q, ano_inicio, ano_termino, centro, natureza, area, situacao)
     rows = q.group_by(_PDI.area).order_by(func.count(_PDI.id).desc()).all()
-    return [{"area": r.area, "total": r.total} for r in rows]
+    return [{"area": c, "total": t} for c, t in juntar_variantes(rows)]
 
 
 @router.get("/pdi/por-centro")
@@ -110,7 +110,7 @@ def pdi_por_centro(
     q = q.filter(_PDI.centro != None, _PDI.centro != "--")
     q = _filtrar_pdi(q, ano_inicio, ano_termino, centro, natureza, area, situacao)
     rows = q.group_by(_PDI.centro).order_by(func.count(_PDI.id).desc()).all()
-    return [{"centro": r.centro, "total": r.total} for r in rows]
+    return [{"centro": c, "total": t} for c, t in juntar_variantes(rows)]
 
 
 @router.get("/pdi", response_model=list[schemas.ProjetoPDIOut])

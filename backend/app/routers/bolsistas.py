@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Query, HTTPException, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 from app import models, schemas
-from app.filtros import em_lista
+from app.filtros import em_lista, juntar_variantes
 from app.dependencies import get_db, verificar_autenticacao
 
 router = APIRouter(prefix="/bolsistas", tags=["Bolsistas"])
@@ -77,7 +77,7 @@ def bolsistas_por_campus(
     q = q.filter(_B.campus_centro != None)
     q = _filtrar_bolsistas(q, modalidade, orgao, campus_centro, nome)
     rows = q.group_by(_B.campus_centro).order_by(func.count(_B.nome).desc()).all()
-    return [{"campus": r.campus_centro, "total": r.total} for r in rows]
+    return [{"campus": c, "total": t} for c, t in juntar_variantes(rows)]
 
 
 @router.get("", response_model=list[schemas.BolsistaOut])

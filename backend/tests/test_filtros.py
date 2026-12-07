@@ -66,3 +66,29 @@ def test_bolsista_campus_ct_nao_traz_ctt(client):
     r = client.get("/bolsistas", params={"campus_centro": ["CT"]})
     assert r.status_code == 200
     assert [b["nome"] for b in r.json()] == ["Pessoa 1"]
+
+
+# ── DAD-06: grafias que só diferem em caixa/espaços viram uma barra só ──
+
+def test_grafico_por_centro_junta_ct_e_ct_minusculo(client):
+    barras = client.get("/projetos/pdi/por-centro").json()
+    rotulos = [b["centro"] for b in barras]
+    assert rotulos.count("CT") == 1
+    assert not any(r.strip().lower() == "ct" and r != "CT" for r in rotulos)
+    assert next(b["total"] for b in barras if b["centro"] == "CT") == 2
+
+
+def test_juntar_variantes_soma_escolhe_grafia_mais_comum_e_ordena():
+    from app.filtros import juntar_variantes
+
+    linhas = [("ct", 1), ("CT", 3), (" CT ", 2), ("CCA", 5), ("Cca", 5), ("CTT", 1)]
+    assert juntar_variantes(linhas) == [("CCA", 10), ("CT", 6), ("CTT", 1)]
+
+
+def test_juntar_variantes_empate_e_vazio():
+    from app.filtros import juntar_variantes
+
+    # Empate entre grafias: a primeira em ordem alfabética ("CT" < "ct").
+    assert juntar_variantes([("ct", 2), ("CT", 2)]) == [("CT", 4)]
+    # Vazio e só espaços juntam-se no rótulo pedido; None conta como zero.
+    assert juntar_variantes([("", 1), ("  ", 2), (None, None)], vazio="Em branco") == [("Em branco", 3)]

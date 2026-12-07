@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Query, HTTPException, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 from app import models, schemas
-from app.filtros import em_lista
+from app.filtros import em_lista, juntar_variantes
 from app.dependencies import get_db, verificar_autenticacao
 
 router = APIRouter(prefix="/laboratorios", tags=["Laboratórios"])
@@ -61,7 +61,7 @@ def laboratorios_por_centro(
     q = db.query(label.label("centro"), func.count(_L.id).label("total"))
     q = _filtrar_laboratorios(q, nome, centro_campi)
     rows = q.group_by(label).order_by(func.count(_L.id).desc()).all()
-    return [{"centro": r.centro, "total": r.total} for r in rows]
+    return [{"centro": c, "total": t} for c, t in juntar_variantes(rows, vazio="Em branco")]
 
 
 @router.get("", response_model=list[schemas.LaboratorioOut])

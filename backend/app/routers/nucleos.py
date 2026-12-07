@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Query, HTTPException, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 from app import models, schemas
-from app.filtros import em_lista
+from app.filtros import em_lista, juntar_variantes
 from app.dependencies import get_db, verificar_autenticacao
 
 router = APIRouter(prefix="/nucleos", tags=["Núcleos de Pesquisa"])
@@ -84,7 +84,7 @@ def nucleos_por_centro(
     q = q.filter(_N.centro_campus != None, _N.centro_campus != "--")
     q = _filtrar_nucleos(q, centro_campus, vinculacao, ano_resolucao, denominacao)
     rows = q.group_by(_N.centro_campus).order_by(func.count(_N.id).desc()).all()
-    return [{"centro": r.centro_campus, "total": r.total} for r in rows]
+    return [{"centro": c, "total": t} for c, t in juntar_variantes(rows)]
 
 
 @router.get("", response_model=list[schemas.NucleoPesquisaOut])
