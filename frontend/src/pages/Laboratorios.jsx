@@ -10,8 +10,15 @@ import BotaoExportarPNG from '../components/BotaoExportarPNG'
 import { iconLaboratorios } from '../assets/icons.js'
 import { opcoesFiltro } from '../utils/exibicao'
 import { alternarValor, semChave } from '../utils/filtroCruzado'
+import useFiltros from '../utils/useFiltros'
 import BarrasHorizontais from '../components/graficos/BarrasHorizontais'
 import DicaFiltro from '../components/graficos/DicaFiltro'
+
+// Parâmetros da API guardados na URL (TAB-04).
+const FILTROS = {
+  nome:         'lista',
+  centro_campi: 'lista',
+}
 
 const COLUNAS = [
   { key: 'nome',        label: 'NOME', longo: true },
@@ -20,8 +27,6 @@ const COLUNAS = [
   { key: 'responsavel', label: 'RESPONSÁVEL', tipo: 'pessoas' },
   { key: 'email',       label: 'EMAIL' },
 ]
-
-function fa(arr) { return arr.length > 0 ? arr : undefined }
 
 function CardLabs({ valor, loading }) {
   if (loading) return <SkeletonCard />
@@ -43,8 +48,9 @@ export default function Laboratorios() {
   const [dadosPorCentro, setDadosPorCentro] = useState([])
   const [labs,           setLabs]           = useState([])
 
-  const [filtroNome,   setFiltroNome]   = useState([])
-  const [filtroCentro, setFiltroCentro] = useState([])
+  const { campo, ativos: filtrosAtivos, limpar: limparFiltros } = useFiltros(FILTROS)
+  const [filtroNome, setFiltroNome] = campo('nome')
+  const [filtroCentro, setFiltroCentro] = campo('centro_campi')
 
   const [loadingKpis,    setLoadingKpis]    = useState(true)
   const [loadingGrafico, setLoadingGrafico] = useState(true)
@@ -52,23 +58,18 @@ export default function Laboratorios() {
 
   const refGrafico = useRef(null)
 
-  const filtrosAtivos = {
-    nome:         fa(filtroNome),
-    centro_campi: fa(filtroCentro),
-  }
-
   useEffect(() => {
     getKPIsLaboratorios().then(setKpis).catch(() => {}).finally(() => setLoadingKpis(false))
   }, [])
 
   useEffect(() => {
     getFiltrosLaboratorios(filtrosAtivos).then(setOpcoes).catch(() => {})
-  }, [filtroNome, filtroCentro]) // eslint-disable-line
+  }, [filtrosAtivos])
 
   useEffect(() => {
     setLoadingGrafico(true)
     getLaboratoriosPorCentro(semChave(filtrosAtivos, 'centro_campi')).then(setDadosPorCentro).catch(() => {}).finally(() => setLoadingGrafico(false))
-  }, [filtroNome, filtroCentro]) // eslint-disable-line
+  }, [filtrosAtivos])
 
   useEffect(() => {
     setLoadingTabela(true)
@@ -76,15 +77,10 @@ export default function Laboratorios() {
       .then((data) => setLabs(Array.isArray(data) ? data : (data.items ?? [])))
       .catch(() => {})
       .finally(() => setLoadingTabela(false))
-  }, [filtroNome, filtroCentro]) // eslint-disable-line
+  }, [filtrosAtivos])
 
   // "Em branco" é o rótulo do backend para centro vazio; não é um valor filtrável.
   const alternarCentro = (v) => { if (centroFiltravel(v)) setFiltroCentro((atual) => alternarValor(atual, v)) }
-
-  function limparFiltros() {
-    setFiltroNome([])
-    setFiltroCentro([])
-  }
 
   const totalPie = dadosPorCentro.reduce((s, d) => s + (d.total ?? 0), 0)
 

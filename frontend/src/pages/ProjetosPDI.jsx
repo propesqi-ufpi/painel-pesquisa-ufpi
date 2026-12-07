@@ -11,8 +11,19 @@ import BotaoExportarPNG from '../components/BotaoExportarPNG'
 import { iconConcluidos, iconEmAndamento } from '../assets/icons.js'
 import { opcoesFiltro } from '../utils/exibicao'
 import { alternarValor, semChave } from '../utils/filtroCruzado'
+import useFiltros from '../utils/useFiltros'
 import BarrasHorizontais from '../components/graficos/BarrasHorizontais'
 import DicaFiltro from '../components/graficos/DicaFiltro'
+
+// Parâmetros da API guardados na URL (TAB-04).
+const FILTROS = {
+  ano_inicio:  'lista',
+  ano_termino: 'lista',
+  centro:      'lista',
+  natureza:    'lista',
+  area:        'lista',
+  situacao:    'lista',
+}
 
 const COLUNAS = [
   { key: 'titulo',      label: 'PROJETOS', longo: true },
@@ -23,8 +34,6 @@ const COLUNAS = [
   { key: 'area',        label: 'ÁREA DO CONHECIMENTO' },
 ]
 
-function fa(arr) { return arr.length > 0 ? arr : undefined }
-
 export default function ProjetosPDI() {
   const [kpis,           setKpis]           = useState({})
   const [opcoes,         setOpcoes]         = useState({})
@@ -32,12 +41,13 @@ export default function ProjetosPDI() {
   const [dadosPorCentro, setDadosPorCentro] = useState([])
   const [projetos,       setProjetos]       = useState([])
 
-  const [filtroAnoInicio,  setFiltroAnoInicio]  = useState([])
-  const [filtroAnoTermino, setFiltroAnoTermino] = useState([])
-  const [filtroCentro,     setFiltroCentro]     = useState([])
-  const [filtroNatureza,   setFiltroNatureza]   = useState([])
-  const [filtroArea,       setFiltroArea]       = useState([])
-  const [filtroSituacao,   setFiltroSituacao]   = useState([])
+  const { campo, ativos: filtrosAtivos, limpar: limparFiltros } = useFiltros(FILTROS)
+  const [filtroAnoInicio, setFiltroAnoInicio] = campo('ano_inicio')
+  const [filtroAnoTermino, setFiltroAnoTermino] = campo('ano_termino')
+  const [filtroCentro, setFiltroCentro] = campo('centro')
+  const [filtroNatureza, setFiltroNatureza] = campo('natureza')
+  const [filtroArea, setFiltroArea] = campo('area')
+  const [filtroSituacao, setFiltroSituacao] = campo('situacao')
 
   const [loadingKpis,     setLoadingKpis]     = useState(true)
   const [loadingGraficos, setLoadingGraficos] = useState(true)
@@ -46,22 +56,13 @@ export default function ProjetosPDI() {
   const refGraficoArea   = useRef(null)
   const refGraficoCentro = useRef(null)
 
-  const filtrosAtivos = {
-    ano_inicio:  fa(filtroAnoInicio),
-    ano_termino: fa(filtroAnoTermino),
-    centro:      fa(filtroCentro),
-    natureza:    fa(filtroNatureza),
-    area:        fa(filtroArea),
-    situacao:    fa(filtroSituacao),
-  }
-
   useEffect(() => {
     getKPIsProjetosPDI().then(setKpis).catch(() => {}).finally(() => setLoadingKpis(false))
   }, [])
 
   useEffect(() => {
     getFiltrosPDI(filtrosAtivos).then(setOpcoes).catch(() => {})
-  }, [filtroAnoInicio, filtroAnoTermino, filtroCentro, filtroNatureza, filtroArea, filtroSituacao]) // eslint-disable-line
+  }, [filtrosAtivos])
 
   useEffect(() => {
     setLoadingGraficos(true)
@@ -70,7 +71,7 @@ export default function ProjetosPDI() {
       .then(([area, centro]) => { setDadosPorArea(area); setDadosPorCentro(centro) })
       .catch(() => {})
       .finally(() => setLoadingGraficos(false))
-  }, [filtroAnoInicio, filtroAnoTermino, filtroCentro, filtroNatureza, filtroArea, filtroSituacao]) // eslint-disable-line
+  }, [filtrosAtivos])
 
   useEffect(() => {
     setLoadingTabela(true)
@@ -78,19 +79,10 @@ export default function ProjetosPDI() {
       .then((data) => setProjetos(Array.isArray(data) ? data : (data.items ?? [])))
       .catch(() => {})
       .finally(() => setLoadingTabela(false))
-  }, [filtroAnoInicio, filtroAnoTermino, filtroCentro, filtroNatureza, filtroArea, filtroSituacao]) // eslint-disable-line
+  }, [filtrosAtivos])
 
   const alternarArea   = (v) => setFiltroArea((atual) => alternarValor(atual, v))
   const alternarCentro = (v) => setFiltroCentro((atual) => alternarValor(atual, v))
-
-  function limparFiltros() {
-    setFiltroAnoInicio([])
-    setFiltroAnoTermino([])
-    setFiltroCentro([])
-    setFiltroNatureza([])
-    setFiltroArea([])
-    setFiltroSituacao([])
-  }
 
   // Mesmos campos nos seletores e nos chips de filtros ativos.
   const campos = [

@@ -10,8 +10,16 @@ import BotaoExportarPNG from '../components/BotaoExportarPNG'
 import { iconGrupos } from '../assets/icons.js'
 import { opcoesFiltro } from '../utils/exibicao'
 import { alternarValor, semChave } from '../utils/filtroCruzado'
+import useFiltros from '../utils/useFiltros'
 import BarrasHorizontais from '../components/graficos/BarrasHorizontais'
 import DicaFiltro from '../components/graficos/DicaFiltro'
+
+// Parâmetros da API guardados na URL (TAB-04).
+const FILTROS = {
+  nome_grupo:        'lista',
+  area_predominante: 'lista',
+  ultimo_envio:      'lista',
+}
 
 const COLUNAS = [
   { key: 'nome_grupo',        label: 'NOME DO GRUPO', longo: true },
@@ -20,8 +28,6 @@ const COLUNAS = [
   { key: 'ultimo_envio',      label: 'ÚLTIMO ENVIO', curta: true },
   { key: 'status',            label: 'SITUAÇÃO', curta: true },
 ]
-
-function fa(arr) { return arr.length > 0 ? arr : undefined }
 
 function CardGrupos({ valor, loading }) {
   if (loading) return <SkeletonCard />
@@ -40,9 +46,10 @@ export default function GruposPesquisa() {
   const [dadosPorArea, setDadosPorArea] = useState([])
   const [grupos,       setGrupos]       = useState([])
 
-  const [filtroNome, setFiltroNome] = useState([])
-  const [filtroArea, setFiltroArea] = useState([])
-  const [filtroAno,  setFiltroAno]  = useState([])
+  const { campo, ativos: filtrosAtivos, limpar: limparFiltros } = useFiltros(FILTROS)
+  const [filtroNome, setFiltroNome] = campo('nome_grupo')
+  const [filtroArea, setFiltroArea] = campo('area_predominante')
+  const [filtroAno, setFiltroAno] = campo('ultimo_envio')
 
   const [loadingKpis,    setLoadingKpis]    = useState(true)
   const [loadingGrafico, setLoadingGrafico] = useState(true)
@@ -50,19 +57,13 @@ export default function GruposPesquisa() {
 
   const refGrafico = useRef(null)
 
-  const filtrosAtivos = {
-    nome_grupo:        fa(filtroNome),
-    area_predominante: fa(filtroArea),
-    ultimo_envio:      fa(filtroAno),
-  }
-
   useEffect(() => {
     getKPIsGrupos().then(setKpis).catch(() => {}).finally(() => setLoadingKpis(false))
   }, [])
 
   useEffect(() => {
     getFiltrosGrupos(filtrosAtivos).then(setOpcoes).catch(() => {})
-  }, [filtroNome, filtroArea, filtroAno]) // eslint-disable-line
+  }, [filtrosAtivos])
 
   useEffect(() => {
     setLoadingGrafico(true)
@@ -70,7 +71,7 @@ export default function GruposPesquisa() {
       .then((data) => setDadosPorArea(Array.isArray(data) ? data : []))
       .catch(() => {})
       .finally(() => setLoadingGrafico(false))
-  }, [filtroNome, filtroArea, filtroAno]) // eslint-disable-line
+  }, [filtrosAtivos])
 
   useEffect(() => {
     setLoadingTabela(true)
@@ -78,15 +79,9 @@ export default function GruposPesquisa() {
       .then((data) => setGrupos(Array.isArray(data) ? data : (data.items ?? [])))
       .catch(() => {})
       .finally(() => setLoadingTabela(false))
-  }, [filtroNome, filtroArea, filtroAno]) // eslint-disable-line
+  }, [filtrosAtivos])
 
   const alternarArea = (v) => setFiltroArea((atual) => alternarValor(atual, v))
-
-  function limparFiltros() {
-    setFiltroNome([])
-    setFiltroArea([])
-    setFiltroAno([])
-  }
 
   // Mesmos campos nos seletores e nos chips de filtros ativos.
   const campos = [

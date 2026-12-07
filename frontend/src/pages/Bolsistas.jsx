@@ -9,9 +9,18 @@ import BotaoExportarCSV from '../components/BotaoExportarCSV'
 import TabelaPaginada from '../components/TabelaPaginada'
 import { opcoesFiltro } from '../utils/exibicao'
 import { alternarValor, semChave } from '../utils/filtroCruzado'
+import useFiltros from '../utils/useFiltros'
 import BarrasHorizontais from '../components/graficos/BarrasHorizontais'
 import DicaFiltro from '../components/graficos/DicaFiltro'
 import { formatarNumero } from '../utils/numeros'
+
+// Parâmetros da API guardados na URL (TAB-04).
+const FILTROS = {
+  modalidade:    'lista',
+  orgao:         'lista',
+  campus_centro: 'lista',
+  nome:          'lista',
+}
 
 const COLUNAS = [
   { key: 'nome',          label: 'NOME', tipo: 'pessoa' },
@@ -23,8 +32,6 @@ const COLUNAS = [
 
 // Todos os bolsistas por padrão, em ordem alfabética.
 const ORDEM_INICIAL = { key: 'nome', dir: 'asc' }
-
-function fa(arr) { return arr.length > 0 ? arr : undefined }
 
 function CardGrande({ titulo, valor, loading }) {
   if (loading) return <SkeletonCard />
@@ -42,10 +49,11 @@ export default function Bolsistas() {
   const [dadosPorCampus, setDadosPorCampus] = useState([])
   const [bolsistas,      setBolsistas]      = useState([])
 
-  const [filtroModalidade, setFiltroModalidade] = useState([])
-  const [filtroOrgao,      setFiltroOrgao]      = useState([])
-  const [filtroCentro,     setFiltroCentro]     = useState([])
-  const [filtroNome,       setFiltroNome]       = useState([])
+  const { campo, ativos: filtrosAtivos, limpar: limparFiltros } = useFiltros(FILTROS)
+  const [filtroModalidade, setFiltroModalidade] = campo('modalidade')
+  const [filtroOrgao, setFiltroOrgao] = campo('orgao')
+  const [filtroCentro, setFiltroCentro] = campo('campus_centro')
+  const [filtroNome, setFiltroNome] = campo('nome')
 
   const [loadingKpis,    setLoadingKpis]    = useState(true)
   const [loadingGrafico, setLoadingGrafico] = useState(true)
@@ -53,20 +61,13 @@ export default function Bolsistas() {
 
   const refGrafico = useRef(null)
 
-  const filtrosAtivos = {
-    modalidade:    fa(filtroModalidade),
-    orgao:         fa(filtroOrgao),
-    campus_centro: fa(filtroCentro),
-    nome:          fa(filtroNome),
-  }
-
   useEffect(() => {
     getKPIsBolsistas().then(setKpis).catch(() => {}).finally(() => setLoadingKpis(false))
   }, [])
 
   useEffect(() => {
     getFiltrosBolsistas(filtrosAtivos).then(setOpcoes).catch(() => {})
-  }, [filtroModalidade, filtroOrgao, filtroCentro, filtroNome]) // eslint-disable-line
+  }, [filtrosAtivos])
 
   useEffect(() => {
     setLoadingGrafico(true)
@@ -74,7 +75,7 @@ export default function Bolsistas() {
       .then(setDadosPorCampus)
       .catch(() => {})
       .finally(() => setLoadingGrafico(false))
-  }, [filtroModalidade, filtroOrgao, filtroCentro, filtroNome]) // eslint-disable-line
+  }, [filtrosAtivos])
 
   // A lista segue todos os filtros, inclusive o campus escolhido no gráfico.
   useEffect(() => {
@@ -83,16 +84,9 @@ export default function Bolsistas() {
       .then((data) => setBolsistas(Array.isArray(data) ? data : (data.items ?? [])))
       .catch(() => {})
       .finally(() => setLoadingTabela(false))
-  }, [filtroModalidade, filtroOrgao, filtroCentro, filtroNome]) // eslint-disable-line
+  }, [filtrosAtivos])
 
   const alternarCampus = (v) => setFiltroCentro((atual) => alternarValor(atual, v))
-
-  function limparFiltros() {
-    setFiltroModalidade([])
-    setFiltroOrgao([])
-    setFiltroCentro([])
-    setFiltroNome([])
-  }
 
   const totalCampus = dadosPorCampus.reduce((s, d) => s + (d.total ?? 0), 0)
 
