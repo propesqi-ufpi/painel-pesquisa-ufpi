@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, act } from '@testing-library/react'
 import TabelaPaginada from '../../components/TabelaPaginada'
 
 const colunas = [
@@ -220,6 +220,78 @@ describe('TabelaPaginada', () => {
       render(<TabelaPaginada colunas={cols} dados={linhas} />)
       expect(screen.queryByRole('button', { name: /ANO/ })).not.toBeInTheDocument()
       expect(screen.getByRole('columnheader', { name: 'ANO' })).not.toHaveAttribute('aria-sort')
+    })
+  })
+
+  describe('tabelas longas em lotes (TAB-05)', () => {
+    const muitas = Array.from({ length: 250 }, (_, i) => ({
+      id: i + 1,
+      nome: `Pessoa ${String(i + 1).padStart(3, '0')}`,
+      valor: String(i + 1),
+    }))
+    const linhasDoCorpo = () => screen.getAllByRole('row').length - 1 // menos o cabeçalho
+
+    it('desenha só o primeiro lote e diz quantas faltam', () => {
+      render(<TabelaPaginada colunas={colunas} dados={muitas} />)
+      expect(linhasDoCorpo()).toBe(100)
+      expect(screen.getByText('Mostrando 100 de 250')).toBeInTheDocument()
+    })
+
+    it('"Mostrar mais" acrescenta lotes até acabar', () => {
+      render(<TabelaPaginada colunas={colunas} dados={muitas} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Mostrar mais 100' }))
+      expect(linhasDoCorpo()).toBe(200)
+      fireEvent.click(screen.getByRole('button', { name: 'Mostrar mais 50' }))
+      expect(linhasDoCorpo()).toBe(250)
+      expect(screen.queryByText(/Mostrando/)).toBeNull()
+    })
+
+    it('ordena a lista inteira, não só o lote visível', () => {
+      render(<TabelaPaginada colunas={colunas} dados={muitas} />)
+      fireEvent.click(screen.getByRole('button', { name: /NOME/ })) // asc
+      fireEvent.click(screen.getByRole('button', { name: /NOME/ })) // desc
+      const primeira = screen.getAllByRole('row')[1]
+      expect(primeira).toHaveTextContent('Pessoa 250')
+    })
+
+    it('volta ao primeiro lote quando chegam dados novos (filtro)', () => {
+      const { rerender } = render(<TabelaPaginada colunas={colunas} dados={muitas} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Mostrar mais 100' }))
+      expect(linhasDoCorpo()).toBe(200)
+      rerender(<TabelaPaginada colunas={colunas} dados={muitas.slice(0, 180)} />)
+      expect(linhasDoCorpo()).toBe(100)
+      expect(screen.getByText('Mostrando 100 de 180')).toBeInTheDocument()
+    })
+
+    it('reordenar volta a rolagem da tabela ao topo', () => {
+      const { container } = render(<TabelaPaginada colunas={colunas} dados={muitas} />)
+      const caixa = container.querySelector('.overflow-y-auto')
+      caixa.scrollTop = 900
+      fireEvent.click(screen.getByRole('button', { name: /NOME/ }))
+      expect(caixa.scrollTop).toBe(0)
+    })
+
+    it('lista curta não mostra o rodapé de lotes', () => {
+      render(<TabelaPaginada colunas={colunas} dados={muitas.slice(0, 100)} />)
+      expect(linhasDoCorpo()).toBe(100)
+      expect(screen.queryByText(/Mostrando/)).toBeNull()
+    })
+
+    it('carrega o próximo lote quando o fim da tabela fica visível', () => {
+      let aoCruzar
+      const original = window.IntersectionObserver
+      window.IntersectionObserver = class {
+        constructor(cb) { aoCruzar = cb }
+        observe() {}
+        disconnect() {}
+      }
+      try {
+        render(<TabelaPaginada colunas={colunas} dados={muitas} />)
+        act(() => aoCruzar([{ isIntersecting: true }]))
+        expect(linhasDoCorpo()).toBe(200)
+      } finally {
+        window.IntersectionObserver = original
+      }
     })
   })
 })
