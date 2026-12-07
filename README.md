@@ -109,7 +109,13 @@ O sistema possui um usuário administrador configurado via variáveis de ambient
  
 - **Usuário:** `admin`
 - **Senha:** definida pelo *hash* informado na variável de ambiente `ADMIN_PASSWORD_HASH`
-Alternativamente, é possível cadastrar novos usuários pelo *endpoint* `/auth/cadastro`, persistidos na tabela `usuarios` com senha protegida por *hash bcrypt*.
+
+Não há autocadastro. Novas contas ficam na tabela `usuarios`, com senha protegida por *hash bcrypt*, e são criadas de duas formas:
+
+- **Pelo painel:** um administrador logado abre `/cadastro` (a API recusa com 403 quem não é administrador).
+- **Pelo terminal, direto no banco:** `python scripts/usuarios.py criar <usuario>`. O mesmo script lista (`listar`) e apaga (`remover <usuario>`) contas.
+
+São administradores o usuário de `ADMIN_USERNAME` e as contas listadas em `USUARIOS_ADMIN`.
  
 ## Variáveis de ambiente
  
@@ -120,6 +126,7 @@ As configurações sensíveis da aplicação são lidas de um arquivo `.env`, nu
 | `DATABASE_URL` | URL de conexão com o PostgreSQL |
 | `SECRET_KEY` | Chave usada para assinar os *tokens* JWT (algoritmo HS256) |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD_HASH` | Credenciais do usuário administrador padrão |
+| `USUARIOS_ADMIN` | Contas do banco, separadas por vírgula, que também podem cadastrar usuários (opcional) |
 | `ALLOWED_ORIGINS` | Origens permitidas pelo CORS (padrão: `localhost:3000`, `localhost:5173`) |
 | `ULTIMA_ATUALIZACAO` | Data de referência exibida no *dashboard* como última atualização dos dados |
  

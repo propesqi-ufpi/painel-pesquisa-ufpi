@@ -24,7 +24,15 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<Login />} />
-        <Route path="/cadastro" element={<Cadastro />} />
+        {/* Só quem está logado chega ao formulário; a API ainda exige admin. */}
+        <Route
+          path="/cadastro"
+          element={
+            <RotaProtegida>
+              <Cadastro />
+            </RotaProtegida>
+          }
+        />
         <Route
           path="/"
           element={

@@ -36,6 +36,12 @@ describe('Login', () => {
     expect(screen.getByLabelText('Senha')).toBeInTheDocument()
   })
 
+  it('não oferece autocadastro (INF-05)', () => {
+    renderLogin()
+    expect(screen.queryByText(/Cadastre-se/)).not.toBeInTheDocument()
+    expect(screen.getByText(/Peça uma conta à coordenação/)).toBeInTheDocument()
+  })
+
   it('botão Entrar está presente', () => {
     renderLogin()
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeInTheDocument()

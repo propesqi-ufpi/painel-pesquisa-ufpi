@@ -20,6 +20,12 @@ ACCESS_TOKEN_EXPIRE_MINUTES = 480
 ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
 ADMIN_PASSWORD_HASH = os.getenv("ADMIN_PASSWORD_HASH", "")
 
+# Quem pode cadastrar usuários: o admin da variável de ambiente e, opcionalmente,
+# contas do banco listadas em USUARIOS_ADMIN (separadas por vírgula).
+USUARIOS_ADMIN = {ADMIN_USERNAME} | {
+    nome.strip() for nome in os.getenv("USUARIOS_ADMIN", "").split(",") if nome.strip()
+}
+
 _pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 _http_bearer = HTTPBearer(auto_error=False)
 
@@ -69,3 +75,16 @@ def verificar_senha(senha_plana: str, hash: str) -> bool:
 
 def gerar_hash(senha: str) -> str:
     return _pwd_context.hash(senha)
+
+
+def eh_admin(username: str) -> bool:
+    return username in USUARIOS_ADMIN
+
+
+def exigir_admin(payload: dict = Depends(verificar_autenticacao)) -> dict:
+    if not eh_admin(payload.get("sub", "")):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Apenas administradores podem cadastrar usuários",
+        )
+    return payload
