@@ -10,6 +10,7 @@ import { iconFomento, iconProjetos } from '../assets/icons.js'
 import { opcoesFiltro } from '../utils/exibicao'
 import { useCoresGrafico, useCorPorCategoria } from '../utils/coresGrafico'
 import { alternarValor, semChave } from '../utils/filtroCruzado'
+import useFiltros from '../utils/useFiltros'
 import Rosca from '../components/graficos/Rosca'
 import BarrasHorizontais from '../components/graficos/BarrasHorizontais'
 import DicaFiltro from '../components/graficos/DicaFiltro'
@@ -19,7 +20,15 @@ function formatarMi(v) {
   return v.toFixed(2).replace('.', ',') + ' Mi'
 }
 
-function fa(arr) { return arr.length > 0 ? arr : undefined }
+// Parâmetros da API guardados na URL (TAB-04).
+const FILTROS = {
+  ano_inicio:  'lista',
+  ano_termino: 'lista',
+  centro:      'lista',
+  natureza:    'lista',
+  situacao:    'lista',
+  modalidade:  'lista',
+}
 
 export default function ProjetosFinep() {
   const cores = useCoresGrafico()
@@ -29,12 +38,13 @@ export default function ProjetosFinep() {
   const [dadosRelacao,   setDadosRelacao]   = useState([])
   const [dadosPorCentro, setDadosPorCentro] = useState([])
 
-  const [filtroAnoInicio,  setFiltroAnoInicio]  = useState([])
-  const [filtroAnoTermino, setFiltroAnoTermino] = useState([])
-  const [filtroCentro,     setFiltroCentro]     = useState([])
-  const [filtroNatureza,   setFiltroNatureza]   = useState([])
-  const [filtroSituacao,   setFiltroSituacao]   = useState([])
-  const [filtroModalidade, setFiltroModalidade] = useState([])
+  const { campo, ativos: filtrosAtivos, limpar: limparFiltros } = useFiltros(FILTROS)
+  const [filtroAnoInicio, setFiltroAnoInicio] = campo('ano_inicio')
+  const [filtroAnoTermino, setFiltroAnoTermino] = campo('ano_termino')
+  const [filtroCentro, setFiltroCentro] = campo('centro')
+  const [filtroNatureza, setFiltroNatureza] = campo('natureza')
+  const [filtroSituacao, setFiltroSituacao] = campo('situacao')
+  const [filtroModalidade, setFiltroModalidade] = campo('modalidade')
 
   const [loadingKpis,     setLoadingKpis]     = useState(true)
   const [loadingGraficos, setLoadingGraficos] = useState(true)
@@ -42,22 +52,13 @@ export default function ProjetosFinep() {
   const refGraficoDonut  = useRef(null)
   const refGraficoCentro = useRef(null)
 
-  const filtrosAtivos = {
-    ano_inicio:  fa(filtroAnoInicio),
-    ano_termino: fa(filtroAnoTermino),
-    centro:      fa(filtroCentro),
-    natureza:    fa(filtroNatureza),
-    situacao:    fa(filtroSituacao),
-    modalidade:  fa(filtroModalidade),
-  }
-
   useEffect(() => {
     getKPIsFinep().then(setKpis).catch(() => {}).finally(() => setLoadingKpis(false))
   }, [])
 
   useEffect(() => {
     getFiltrosFinep(filtrosAtivos).then(setOpcoes).catch(() => {})
-  }, [filtroAnoInicio, filtroAnoTermino, filtroCentro, filtroNatureza, filtroSituacao, filtroModalidade]) // eslint-disable-line
+  }, [filtrosAtivos])
 
   useEffect(() => {
     setLoadingGraficos(true)
@@ -66,20 +67,10 @@ export default function ProjetosFinep() {
       .then(([relacao, centro]) => { setDadosRelacao(relacao); setDadosPorCentro(centro) })
       .catch(() => {})
       .finally(() => setLoadingGraficos(false))
-  }, [filtroAnoInicio, filtroAnoTermino, filtroCentro, filtroNatureza, filtroSituacao, filtroModalidade]) // eslint-disable-line
+  }, [filtrosAtivos])
 
   const alternarModalidade = (v) => setFiltroModalidade((atual) => alternarValor(atual, v))
   const alternarCentro     = (v) => setFiltroCentro((atual) => alternarValor(atual, v))
-
-  function limparFiltros() {
-    setFiltroAnoInicio([])
-    setFiltroAnoTermino([])
-    setFiltroCentro([])
-    setFiltroNatureza([])
-    setFiltroSituacao([])
-    setFiltroModalidade([])
-  }
-
 
   // Mesmos campos nos seletores e nos chips de filtros ativos.
   const campos = [

@@ -46,8 +46,8 @@ function setup() {
   ])
 }
 
-function renderPage() {
-  return render(<MemoryRouter><Bolsistas /></MemoryRouter>)
+function renderPage(url = '/bolsistas') {
+  return render(<MemoryRouter initialEntries={[url]}><Bolsistas /></MemoryRouter>)
 }
 
 describe('Bolsistas', () => {
@@ -119,6 +119,20 @@ describe('Bolsistas', () => {
     renderPage()
     await waitFor(() => expect(getBolsistas).toHaveBeenCalled())
     expect(getBolsistas).toHaveBeenCalledWith(expect.objectContaining({ limit: 9999, campus_centro: undefined }))
+  })
+
+  it('abre já filtrada pelo link (TAB-04)', async () => {
+    renderPage('/bolsistas?campus_centro=CCN&orgao=CNPQ')
+    await waitFor(() =>
+      expect(getBolsistas).toHaveBeenCalledWith(
+        expect.objectContaining({ campus_centro: ['CCN'], orgao: ['CNPQ'], limit: 9999 })
+      )
+    )
+    // O gráfico do campus ignora o próprio filtro, mas respeita os demais.
+    expect(getBolsistasPorCampus).toHaveBeenCalledWith(
+      expect.objectContaining({ orgao: ['CNPQ'] })
+    )
+    expect(getBolsistasPorCampus.mock.calls.at(-1)[0]).not.toHaveProperty('campus_centro')
   })
 
   it('mostra aviso quando a lista vem vazia', async () => {

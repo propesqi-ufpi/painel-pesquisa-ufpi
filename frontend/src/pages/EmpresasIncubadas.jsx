@@ -15,8 +15,15 @@ import { iconIncubadas, iconGraduadas, iconInbate } from '../assets/icons.js'
 import { opcoesFiltro } from '../utils/exibicao'
 import { useCoresGrafico, useCorPorCategoria } from '../utils/coresGrafico'
 import { alternarValor, semChave } from '../utils/filtroCruzado'
+import useFiltros from '../utils/useFiltros'
 import Rosca from '../components/graficos/Rosca'
 import DicaFiltro from '../components/graficos/DicaFiltro'
+
+// Parâmetros da API guardados na URL (TAB-04).
+const FILTROS = {
+  incubadora: 'lista',
+  situacao:   'lista',
+}
 
 const COLUNAS = [
   { key: 'nome_projeto',   label: 'NOME DO PROJETO' },
@@ -26,8 +33,6 @@ const COLUNAS = [
   { key: 'incubadora',     label: 'INCUBADORA' },
 ]
 
-function fa(arr) { return arr.length > 0 ? arr : undefined }
-
 export default function EmpresasIncubadas() {
   const cores = useCoresGrafico()
   const corDe = useCorPorCategoria(cores)
@@ -36,8 +41,9 @@ export default function EmpresasIncubadas() {
   const [dadosPorIncubadora, setDadosPorIncubadora] = useState([])
   const [incubadas,          setIncubadas]          = useState([])
 
-  const [filtroIncubadora, setFiltroIncubadora] = useState([])
-  const [filtroSituacao,   setFiltroSituacao]   = useState([])
+  const { campo, ativos: filtrosAtivos, limpar: limparFiltros } = useFiltros(FILTROS)
+  const [filtroIncubadora, setFiltroIncubadora] = campo('incubadora')
+  const [filtroSituacao, setFiltroSituacao] = campo('situacao')
 
   const [loadingKpis,    setLoadingKpis]    = useState(true)
   const [loadingGrafico, setLoadingGrafico] = useState(true)
@@ -45,23 +51,18 @@ export default function EmpresasIncubadas() {
 
   const refGrafico = useRef(null)
 
-  const filtrosAtivos = {
-    incubadora: fa(filtroIncubadora),
-    situacao:   fa(filtroSituacao),
-  }
-
   useEffect(() => {
     getKPIsIncubadas().then(setKpis).catch(() => {}).finally(() => setLoadingKpis(false))
   }, [])
 
   useEffect(() => {
     getFiltrosIncubadas(filtrosAtivos).then(setOpcoes).catch(() => {})
-  }, [filtroIncubadora, filtroSituacao]) // eslint-disable-line
+  }, [filtrosAtivos])
 
   useEffect(() => {
     setLoadingGrafico(true)
     getIncubadasPorIncubadora(semChave(filtrosAtivos, 'incubadora')).then(setDadosPorIncubadora).catch(() => {}).finally(() => setLoadingGrafico(false))
-  }, [filtroIncubadora, filtroSituacao]) // eslint-disable-line
+  }, [filtrosAtivos])
 
   useEffect(() => {
     setLoadingTabela(true)
@@ -69,15 +70,9 @@ export default function EmpresasIncubadas() {
       .then((data) => setIncubadas(Array.isArray(data) ? data : (data.items ?? [])))
       .catch(() => {})
       .finally(() => setLoadingTabela(false))
-  }, [filtroIncubadora, filtroSituacao]) // eslint-disable-line
+  }, [filtrosAtivos])
 
   const alternarIncubadora = (v) => setFiltroIncubadora((atual) => alternarValor(atual, v))
-
-  function limparFiltros() {
-    setFiltroIncubadora([])
-    setFiltroSituacao([])
-  }
-
 
   // Mesmos campos nos seletores e nos chips de filtros ativos.
   const campos = [

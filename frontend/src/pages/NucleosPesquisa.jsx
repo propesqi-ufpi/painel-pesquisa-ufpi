@@ -11,8 +11,17 @@ import BotaoExportarPNG from '../components/BotaoExportarPNG'
 import { iconNucleos, iconNucleosAtivos, iconNucleosInativos } from '../assets/icons.js'
 import { opcoesFiltro } from '../utils/exibicao'
 import { alternarValor, semChave } from '../utils/filtroCruzado'
+import useFiltros from '../utils/useFiltros'
 import BarrasHorizontais from '../components/graficos/BarrasHorizontais'
 import DicaFiltro from '../components/graficos/DicaFiltro'
+
+// Parâmetros da API guardados na URL (TAB-04).
+const FILTROS = {
+  centro_campus: 'lista',
+  vinculacao:    'lista',
+  ano_resolucao: 'lista',
+  denominacao:   'lista',
+}
 
 const COLUNAS = [
   { key: 'denominacao',   label: 'DENOMINAÇÃO', longo: true },
@@ -21,18 +30,17 @@ const COLUNAS = [
   { key: 'ano_resolucao', label: 'ANO DA RESOLUÇÃO', curta: true },
 ]
 
-function fa(arr) { return arr.length > 0 ? arr : undefined }
-
 export default function NucleosPesquisa() {
   const [kpis,           setKpis]           = useState({})
   const [opcoes,         setOpcoes]         = useState({})
   const [dadosPorCentro, setDadosPorCentro] = useState([])
   const [nucleos,        setNucleos]        = useState([])
 
-  const [filtroCentro,      setFiltroCentro]      = useState([])
-  const [filtroVinculacao,  setFiltroVinculacao]  = useState([])
-  const [filtroAno,         setFiltroAno]         = useState([])
-  const [filtroDenominacao, setFiltroDenominacao] = useState([])
+  const { campo, ativos: filtrosAtivos, limpar: limparFiltros } = useFiltros(FILTROS)
+  const [filtroCentro, setFiltroCentro] = campo('centro_campus')
+  const [filtroVinculacao, setFiltroVinculacao] = campo('vinculacao')
+  const [filtroAno, setFiltroAno] = campo('ano_resolucao')
+  const [filtroDenominacao, setFiltroDenominacao] = campo('denominacao')
 
   const [loadingKpis,    setLoadingKpis]    = useState(true)
   const [loadingGrafico, setLoadingGrafico] = useState(true)
@@ -40,25 +48,18 @@ export default function NucleosPesquisa() {
 
   const refGrafico = useRef(null)
 
-  const filtrosAtivos = {
-    centro_campus: fa(filtroCentro),
-    vinculacao:    fa(filtroVinculacao),
-    ano_resolucao: fa(filtroAno),
-    denominacao:   fa(filtroDenominacao),
-  }
-
   useEffect(() => {
     getKPIsNucleos().then(setKpis).catch(() => {}).finally(() => setLoadingKpis(false))
   }, [])
 
   useEffect(() => {
     getFiltrosNucleos(filtrosAtivos).then(setOpcoes).catch(() => {})
-  }, [filtroCentro, filtroVinculacao, filtroAno, filtroDenominacao]) // eslint-disable-line
+  }, [filtrosAtivos])
 
   useEffect(() => {
     setLoadingGrafico(true)
     getNucleosPorCentro(semChave(filtrosAtivos, 'centro_campus')).then(setDadosPorCentro).catch(() => {}).finally(() => setLoadingGrafico(false))
-  }, [filtroCentro, filtroVinculacao, filtroAno, filtroDenominacao]) // eslint-disable-line
+  }, [filtrosAtivos])
 
   useEffect(() => {
     setLoadingTabela(true)
@@ -66,16 +67,9 @@ export default function NucleosPesquisa() {
       .then((data) => setNucleos(Array.isArray(data) ? data : (data.items ?? [])))
       .catch(() => {})
       .finally(() => setLoadingTabela(false))
-  }, [filtroCentro, filtroVinculacao, filtroAno, filtroDenominacao]) // eslint-disable-line
+  }, [filtrosAtivos])
 
   const alternarCentro = (v) => setFiltroCentro((atual) => alternarValor(atual, v))
-
-  function limparFiltros() {
-    setFiltroCentro([])
-    setFiltroVinculacao([])
-    setFiltroAno([])
-    setFiltroDenominacao([])
-  }
 
   // Mesmos campos nos seletores e nos chips de filtros ativos.
   const campos = [

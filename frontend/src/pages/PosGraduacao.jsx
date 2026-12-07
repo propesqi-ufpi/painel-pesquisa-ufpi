@@ -10,8 +10,18 @@ import BotaoExportarPNG from '../components/BotaoExportarPNG'
 import { iconPosGraduacao } from '../assets/icons.js'
 import { opcoesFiltro } from '../utils/exibicao'
 import { alternarValor, semChave } from '../utils/filtroCruzado'
+import useFiltros from '../utils/useFiltros'
 import BarrasHorizontais from '../components/graficos/BarrasHorizontais'
 import DicaFiltro from '../components/graficos/DicaFiltro'
+
+// Parâmetros da API guardados na URL (TAB-04).
+const FILTROS = {
+  programa:       'lista',
+  conceito_capes: 'lista',
+  centro:         'lista',
+  nivel:          'lista',
+  tipo:           'lista',
+}
 
 const COLUNAS = [
   { key: 'programa',       label: 'PROGRAMA', longo: true },
@@ -23,8 +33,6 @@ const COLUNAS = [
   { key: 'tipo',           label: 'TIPO' },
   { key: 'conceito_capes', label: 'CONCEITO CAPES', curta: true },
 ]
-
-function fa(arr) { return arr.length > 0 ? arr : undefined }
 
 function CardPosGrad({ valor, loading }) {
   if (loading) return <SkeletonCard />
@@ -43,11 +51,12 @@ export default function PosGraduacao() {
   const [dadosPorCentro, setDadosPorCentro] = useState([])
   const [programas,      setProgramas]      = useState([])
 
-  const [filtroPrograma, setFiltroPrograma] = useState([])
-  const [filtroConceito, setFiltroConceito] = useState([])
-  const [filtroCentro,   setFiltroCentro]   = useState([])
-  const [filtroNivel,    setFiltroNivel]    = useState([])
-  const [filtroTipo,     setFiltroTipo]     = useState([])
+  const { campo, ativos: filtrosAtivos, limpar: limparFiltros } = useFiltros(FILTROS)
+  const [filtroPrograma, setFiltroPrograma] = campo('programa')
+  const [filtroConceito, setFiltroConceito] = campo('conceito_capes')
+  const [filtroCentro, setFiltroCentro] = campo('centro')
+  const [filtroNivel, setFiltroNivel] = campo('nivel')
+  const [filtroTipo, setFiltroTipo] = campo('tipo')
 
   const [loadingKpis,    setLoadingKpis]    = useState(true)
   const [loadingGrafico, setLoadingGrafico] = useState(true)
@@ -55,26 +64,18 @@ export default function PosGraduacao() {
 
   const refGrafico = useRef(null)
 
-  const filtrosAtivos = {
-    programa:       fa(filtroPrograma),
-    conceito_capes: fa(filtroConceito),
-    centro:         fa(filtroCentro),
-    nivel:          fa(filtroNivel),
-    tipo:           fa(filtroTipo),
-  }
-
   useEffect(() => {
     getKPIsPosGraduacao().then(setKpis).catch(() => {}).finally(() => setLoadingKpis(false))
   }, [])
 
   useEffect(() => {
     getFiltrosPosGraduacao(filtrosAtivos).then(setOpcoes).catch(() => {})
-  }, [filtroPrograma, filtroConceito, filtroCentro, filtroNivel, filtroTipo]) // eslint-disable-line
+  }, [filtrosAtivos])
 
   useEffect(() => {
     setLoadingGrafico(true)
     getPosGraduacaoPorCentro(semChave(filtrosAtivos, 'centro')).then(setDadosPorCentro).catch(() => {}).finally(() => setLoadingGrafico(false))
-  }, [filtroPrograma, filtroConceito, filtroCentro, filtroNivel, filtroTipo]) // eslint-disable-line
+  }, [filtrosAtivos])
 
   useEffect(() => {
     setLoadingTabela(true)
@@ -82,17 +83,9 @@ export default function PosGraduacao() {
       .then((data) => setProgramas(Array.isArray(data) ? data : (data.items ?? [])))
       .catch(() => {})
       .finally(() => setLoadingTabela(false))
-  }, [filtroPrograma, filtroConceito, filtroCentro, filtroNivel, filtroTipo]) // eslint-disable-line
+  }, [filtrosAtivos])
 
   const alternarCentro = (v) => setFiltroCentro((atual) => alternarValor(atual, v))
-
-  function limparFiltros() {
-    setFiltroPrograma([])
-    setFiltroConceito([])
-    setFiltroCentro([])
-    setFiltroNivel([])
-    setFiltroTipo([])
-  }
 
   // Mesmos campos nos seletores e nos chips de filtros ativos.
   const campos = [

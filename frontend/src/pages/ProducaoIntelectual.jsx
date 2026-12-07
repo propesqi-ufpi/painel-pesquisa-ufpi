@@ -21,6 +21,7 @@ import TooltipGrafico from '../components/TooltipGrafico'
 import BotaoExportarCSV from '../components/BotaoExportarCSV'
 import BotaoExportarPNG from '../components/BotaoExportarPNG'
 import { iconPatentes, iconSoftwares, iconMarcas } from '../assets/icons.js'
+import useFiltros from '../utils/useFiltros'
 
 const COLUNAS_VITRINE = [
   { key: 'pedido',     label: 'PEDIDO', curta: true },
@@ -30,7 +31,12 @@ const COLUNAS_VITRINE = [
   { key: 'descricao',  label: 'DESCRIÇÃO', longo: true },
 ]
 
-function fa(arr) { return arr.length > 0 ? arr : undefined }
+// Parâmetros da API guardados na URL (TAB-04).
+const FILTROS = {
+  inventor: 'texto',
+  ano:      'lista',
+  tipo:     'lista',
+}
 
 export default function ProducaoIntelectual() {
   const cores = useCoresGrafico()
@@ -38,9 +44,10 @@ export default function ProducaoIntelectual() {
   const [tiposDisponiveis, setTiposDisponiveis] = useState([])
   const [anosDisponiveis,  setAnosDisponiveis]  = useState([])
 
-  const [filtroInventor, setFiltroInventor] = useState('')
-  const [filtroAno,      setFiltroAno]      = useState([])
-  const [filtroTipo,     setFiltroTipo]     = useState([])
+  const { campo, ativos: filtrosAtivos, limpar: limparFiltros } = useFiltros(FILTROS)
+  const [filtroInventor, setFiltroInventor] = campo('inventor')
+  const [filtroAno,      setFiltroAno]      = campo('ano')
+  const [filtroTipo,     setFiltroTipo]     = campo('tipo')
 
   const [dadosPatentes,  setDadosPatentes]  = useState([])
   const [dadosSoftwares, setDadosSoftwares] = useState([])
@@ -73,24 +80,13 @@ export default function ProducaoIntelectual() {
 
   useEffect(() => {
     setLoadingVitrine(true)
-    getVitrine({
-      tipo:     fa(filtroTipo),
-      ano:      fa(filtroAno),
-      inventor: filtroInventor || undefined,
-      limit:    9999,
-    })
+    getVitrine({ ...filtrosAtivos, limit: 9999 })
       .then((data) => setVitrine(Array.isArray(data) ? data : (data.items ?? [])))
       .catch(() => {})
       .finally(() => setLoadingVitrine(false))
-  }, [filtroTipo, filtroAno, filtroInventor])
+  }, [filtrosAtivos])
 
   const alternarAno = (v) => setFiltroAno((atual) => alternarValor(atual, v))
-
-  function limparFiltros() {
-    setFiltroInventor('')
-    setFiltroAno([])
-    setFiltroTipo([])
-  }
 
   // Mesmos campos nos seletores e nos chips de filtros ativos.
   const campos = [
