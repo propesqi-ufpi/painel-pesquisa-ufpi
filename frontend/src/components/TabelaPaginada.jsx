@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
 import SkeletonTabela from './SkeletonTabela'
 import { valorExibicao, VAZIO } from '../utils/exibicao'
 import { ordenarLinhas, proximaOrdem } from '../utils/ordenacao'
+import { formatarNumero } from '../utils/numeros'
 
 const ARIA_SORT = { asc: 'ascending', desc: 'descending' }
 const PROXIMA_ACAO = { asc: 'decrescente', desc: 'sem ordenação' }
@@ -88,6 +89,11 @@ function Celula({ coluna, linha, aberta, onAlternar }) {
   )
 }
 
+// Tabelas longas (TAB-05): desenha as linhas em lotes. O PD&I tem mais de
+// 5 mil linhas, e desenhar todas de uma vez levava segundos. Ordenação e CSV
+// continuam sobre a lista inteira; só o que vai para o DOM é recortado.
+export const LOTE = 100
+
 export default function TabelaPaginada({
   colunas = [],
   dados = [],
@@ -114,13 +120,48 @@ export default function TabelaPaginada({
   // Chave estável da linha: o id, ou a posição original (não a posição na tela).
   const posicao = useMemo(() => new Map(dados.map((linha, i) => [linha, i])), [dados])
 
+  // Quantas linhas mostrar. Volta ao primeiro lote quando a lista muda
+  // (novo filtro ou nova ordem), sem setState em efeito: a contagem guarda a
+  // lista a que se refere e só vale para ela.
+  const [mostrar, setMostrar] = useState({ base: null, n: LOTE })
+  const quantas = mostrar.base === linhas ? mostrar.n : LOTE
+  const visiveis = linhas.length > quantas ? linhas.slice(0, quantas) : linhas
+  const faltam = linhas.length - visiveis.length
+  const mostrarMais = () => setMostrar({ base: linhas, n: quantas + LOTE })
+
+  // Nova ordem ou novo filtro: volta ao topo da tabela, onde está o lote novo.
+  const rolagem = useRef(null)
+  useEffect(() => {
+    if (rolagem.current) rolagem.current.scrollTop = 0
+  }, [linhas])
+
+  // Rolou perto do fim? Carrega o próximo lote.
+  const sentinela = useRef(null)
+  useEffect(() => {
+    const alvo = sentinela.current
+    if (!alvo || typeof IntersectionObserver === 'undefined') return undefined
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        if (entradas.some((e) => e.isIntersecting)) {
+          setMostrar((atual) => ({
+            base: linhas,
+            n: (atual.base === linhas ? atual.n : LOTE) + LOTE,
+          }))
+        }
+      },
+      { root: rolagem.current, rootMargin: '400px 0px' },
+    )
+    observador.observe(alvo)
+    return () => observador.disconnect()
+  }, [linhas, quantas])
+
   if (loading) return <SkeletonTabela />
 
   const comPaginacao = totalPaginas != null && totalPaginas > 0
 
   return (
     <div className="h-full min-h-0 flex flex-col">
-      <div className="flex-1 overflow-y-auto overflow-x-auto">
+      <div ref={rolagem} className="flex-1 overflow-y-auto overflow-x-auto">
         <table className="w-full text-left border-collapse font-condensed tabular-nums">
           <thead className="sticky top-0 z-10">
             <tr className="bg-faixa text-white">
@@ -142,7 +183,7 @@ export default function TabelaPaginada({
                 </td>
               </tr>
             ) : (
-              linhas.map((linha, i) => {
+              visiveis.map((linha, i) => {
                 const chave = linha.id ?? posicao.get(linha)
                 return (
                   <tr
@@ -160,6 +201,20 @@ export default function TabelaPaginada({
             )}
           </tbody>
         </table>
+        {faltam > 0 && (
+          <div ref={sentinela} className="flex items-center justify-center gap-3 py-3 text-xs text-texto-suave">
+            <span>
+              Mostrando {formatarNumero(visiveis.length)} de {formatarNumero(linhas.length)}
+            </span>
+            <button
+              type="button"
+              onClick={mostrarMais}
+              className="px-3 py-1 border border-borda rounded text-texto hover:bg-azul-suave focus:outline-none focus-visible:ring-2 focus-visible:ring-azul"
+            >
+              Mostrar mais {formatarNumero(Math.min(LOTE, faltam))}
+            </button>
+          </div>
+        )}
       </div>
 
       {comPaginacao && (
