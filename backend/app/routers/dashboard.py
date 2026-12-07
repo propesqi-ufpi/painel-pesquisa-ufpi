@@ -21,7 +21,12 @@ def ultima_carga(db: Session) -> tuple[str | None, str | None]:
     banco (migração não aplicada), usa a variável ULTIMA_ATUALIZACAO.
     """
     try:
-        carga = db.query(models.Carga).order_by(models.Carga.realizada_em.desc()).first()
+        # Só as colunas usadas: continua funcionando antes da migração que criou `relatorio`.
+        carga = (
+            db.query(models.Carga.realizada_em, models.Carga.autor)
+            .order_by(models.Carga.realizada_em.desc())
+            .first()
+        )
     except SQLAlchemyError:
         db.rollback()
         carga = None

@@ -85,6 +85,6 @@ def exigir_admin(payload: dict = Depends(verificar_autenticacao)) -> dict:
     if not eh_admin(payload.get("sub", "")):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Apenas administradores podem cadastrar usuários",
+            detail="Acesso restrito a administradores",
         )
     return payload

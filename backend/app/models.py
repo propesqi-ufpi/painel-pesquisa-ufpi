@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Text, Date, DateTime, Float
+from sqlalchemy import Column, Integer, String, Text, Date, DateTime, Float, JSON
 from app.database import Base
 
 class ProjetoPDI(Base):
@@ -165,3 +165,4 @@ class Carga(Base):
     realizada_em = Column(DateTime, nullable=False, index=True)  # UTC, sem fuso
     autor = Column(String, nullable=True)
     arquivos = Column(Text, nullable=True)  # nomes separados por vírgula
+    relatorio = Column(JSON, nullable=True)  # qualidade da carga (DAD-05), ver app/qualidade.py
