@@ -27,7 +27,7 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen bg-faixa flex items-center justify-center px-4">
+    <main className="min-h-screen bg-faixa flex items-center justify-center px-4">
       <div className="w-full max-w-md bg-superficie rounded-2xl shadow-2xl overflow-hidden">
 
         {/* Cabeçalho do card */}
@@ -105,6 +105,6 @@ export default function Login() {
           </p>
         </div>
       </div>
-    </div>
+    </main>
   )
 }
