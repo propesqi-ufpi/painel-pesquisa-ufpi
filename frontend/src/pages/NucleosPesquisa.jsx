@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { getKPIsNucleos, getFiltrosNucleos, getNucleosPorCentro, getNucleos } from '../api/index.js'
 import CardMetrica from '../components/CardMetrica'
 import SkeletonCard from '../components/SkeletonCard'
@@ -14,6 +14,7 @@ import { alternarValor, semChave } from '../utils/filtroCruzado'
 import useFiltros from '../utils/useFiltros'
 import BarrasHorizontais from '../components/graficos/BarrasHorizontais'
 import DicaFiltro from '../components/graficos/DicaFiltro'
+import useBusca, { comoLista } from '../utils/useBusca'
 
 // Parâmetros da API guardados na URL (TAB-04).
 const FILTROS = {
@@ -31,10 +32,6 @@ const COLUNAS = [
 ]
 
 export default function NucleosPesquisa() {
-  const [kpis,           setKpis]           = useState({})
-  const [opcoes,         setOpcoes]         = useState({})
-  const [dadosPorCentro, setDadosPorCentro] = useState([])
-  const [nucleos,        setNucleos]        = useState([])
 
   const { campo, ativos: filtrosAtivos, limpar: limparFiltros } = useFiltros(FILTROS)
   const [filtroCentro, setFiltroCentro] = campo('centro_campus')
@@ -42,32 +39,14 @@ export default function NucleosPesquisa() {
   const [filtroAno, setFiltroAno] = campo('ano_resolucao')
   const [filtroDenominacao, setFiltroDenominacao] = campo('denominacao')
 
-  const [loadingKpis,    setLoadingKpis]    = useState(true)
-  const [loadingGrafico, setLoadingGrafico] = useState(true)
-  const [loadingTabela,  setLoadingTabela]  = useState(true)
-
   const refGrafico = useRef(null)
 
-  useEffect(() => {
-    getKPIsNucleos().then(setKpis).catch(() => {}).finally(() => setLoadingKpis(false))
-  }, [])
-
-  useEffect(() => {
-    getFiltrosNucleos(filtrosAtivos).then(setOpcoes).catch(() => {})
-  }, [filtrosAtivos])
-
-  useEffect(() => {
-    setLoadingGrafico(true)
-    getNucleosPorCentro(semChave(filtrosAtivos, 'centro_campus')).then(setDadosPorCentro).catch(() => {}).finally(() => setLoadingGrafico(false))
-  }, [filtrosAtivos])
-
-  useEffect(() => {
-    setLoadingTabela(true)
-    getNucleos({ ...filtrosAtivos, limit: 9999 })
-      .then((data) => setNucleos(Array.isArray(data) ? data : (data.items ?? [])))
-      .catch(() => {})
-      .finally(() => setLoadingTabela(false))
-  }, [filtrosAtivos])
+  const [kpis, loadingKpis] = useBusca(getKPIsNucleos, 'kpis', {})
+  const [opcoes] = useBusca(() => getFiltrosNucleos(filtrosAtivos), filtrosAtivos, {})
+  const [dadosPorCentro, loadingGrafico] = useBusca(
+    () => getNucleosPorCentro(semChave(filtrosAtivos, 'centro_campus')), filtrosAtivos, [])
+  const [nucleos, loadingTabela] = useBusca(
+    () => getNucleos({ ...filtrosAtivos, limit: 9999 }).then(comoLista), filtrosAtivos, [])
 
   const alternarCentro = (v) => setFiltroCentro((atual) => alternarValor(atual, v))
 

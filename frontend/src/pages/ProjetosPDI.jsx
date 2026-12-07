@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { getKPIsProjetosPDI, getFiltrosPDI, getPorAreaPDI, getPorCentroPDI, getProjetosPDI } from '../api/index.js'
 import CardMetrica from '../components/CardMetrica'
 import SkeletonCard from '../components/SkeletonCard'
@@ -14,6 +14,7 @@ import { alternarValor, semChave } from '../utils/filtroCruzado'
 import useFiltros from '../utils/useFiltros'
 import BarrasHorizontais from '../components/graficos/BarrasHorizontais'
 import DicaFiltro from '../components/graficos/DicaFiltro'
+import useBusca, { comoLista } from '../utils/useBusca'
 
 // Parâmetros da API guardados na URL (TAB-04).
 const FILTROS = {
@@ -35,11 +36,6 @@ const COLUNAS = [
 ]
 
 export default function ProjetosPDI() {
-  const [kpis,           setKpis]           = useState({})
-  const [opcoes,         setOpcoes]         = useState({})
-  const [dadosPorArea,   setDadosPorArea]   = useState([])
-  const [dadosPorCentro, setDadosPorCentro] = useState([])
-  const [projetos,       setProjetos]       = useState([])
 
   const { campo, ativos: filtrosAtivos, limpar: limparFiltros } = useFiltros(FILTROS)
   const [filtroAnoInicio, setFiltroAnoInicio] = campo('ano_inicio')
@@ -49,37 +45,22 @@ export default function ProjetosPDI() {
   const [filtroArea, setFiltroArea] = campo('area')
   const [filtroSituacao, setFiltroSituacao] = campo('situacao')
 
-  const [loadingKpis,     setLoadingKpis]     = useState(true)
-  const [loadingGraficos, setLoadingGraficos] = useState(true)
-  const [loadingTabela,   setLoadingTabela]   = useState(true)
-
   const refGraficoArea   = useRef(null)
   const refGraficoCentro = useRef(null)
 
-  useEffect(() => {
-    getKPIsProjetosPDI().then(setKpis).catch(() => {}).finally(() => setLoadingKpis(false))
-  }, [])
-
-  useEffect(() => {
-    getFiltrosPDI(filtrosAtivos).then(setOpcoes).catch(() => {})
-  }, [filtrosAtivos])
-
-  useEffect(() => {
-    setLoadingGraficos(true)
-    // Cada gráfico ignora o próprio filtro: mostra todas as barras e destaca as selecionadas.
-    Promise.all([getPorAreaPDI(semChave(filtrosAtivos, 'area')), getPorCentroPDI(semChave(filtrosAtivos, 'centro'))])
-      .then(([area, centro]) => { setDadosPorArea(area); setDadosPorCentro(centro) })
-      .catch(() => {})
-      .finally(() => setLoadingGraficos(false))
-  }, [filtrosAtivos])
-
-  useEffect(() => {
-    setLoadingTabela(true)
-    getProjetosPDI({ ...filtrosAtivos, limit: 9999 })
-      .then((data) => setProjetos(Array.isArray(data) ? data : (data.items ?? [])))
-      .catch(() => {})
-      .finally(() => setLoadingTabela(false))
-  }, [filtrosAtivos])
+  const [kpis, loadingKpis] = useBusca(getKPIsProjetosPDI, 'kpis', {})
+  const [opcoes] = useBusca(() => getFiltrosPDI(filtrosAtivos), filtrosAtivos, {})
+  // Cada gráfico ignora o próprio filtro: mostra todas as barras e destaca as selecionadas.
+  const [graficos, loadingGraficos] = useBusca(
+    () => Promise.all([
+      getPorAreaPDI(semChave(filtrosAtivos, 'area')),
+      getPorCentroPDI(semChave(filtrosAtivos, 'centro')),
+    ]).then(([area, centro]) => ({ area, centro })),
+    filtrosAtivos, { area: [], centro: [] })
+  const dadosPorArea = graficos.area
+  const dadosPorCentro = graficos.centro
+  const [projetos, loadingTabela] = useBusca(
+    () => getProjetosPDI({ ...filtrosAtivos, limit: 9999 }).then(comoLista), filtrosAtivos, [])
 
   const alternarArea   = (v) => setFiltroArea((atual) => alternarValor(atual, v))
   const alternarCentro = (v) => setFiltroCentro((atual) => alternarValor(atual, v))

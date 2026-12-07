@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { getKPIsPosGraduacao, getFiltrosPosGraduacao, getPosGraduacaoPorCentro, getPosGraduacao } from '../api/index.js'
 import SkeletonCard from '../components/SkeletonCard'
 import ChipsFiltros from '../components/ChipsFiltros'
@@ -14,6 +14,7 @@ import useFiltros from '../utils/useFiltros'
 import BarrasHorizontais from '../components/graficos/BarrasHorizontais'
 import DicaFiltro from '../components/graficos/DicaFiltro'
 import NumeroAnimado from '../components/NumeroAnimado'
+import useBusca, { comoLista } from '../utils/useBusca'
 
 // Parâmetros da API guardados na URL (TAB-04).
 const FILTROS = {
@@ -47,10 +48,6 @@ function CardPosGrad({ valor, loading }) {
 }
 
 export default function PosGraduacao() {
-  const [kpis,           setKpis]           = useState({})
-  const [opcoes,         setOpcoes]         = useState({})
-  const [dadosPorCentro, setDadosPorCentro] = useState([])
-  const [programas,      setProgramas]      = useState([])
 
   const { campo, ativos: filtrosAtivos, limpar: limparFiltros } = useFiltros(FILTROS)
   const [filtroPrograma, setFiltroPrograma] = campo('programa')
@@ -59,32 +56,14 @@ export default function PosGraduacao() {
   const [filtroNivel, setFiltroNivel] = campo('nivel')
   const [filtroTipo, setFiltroTipo] = campo('tipo')
 
-  const [loadingKpis,    setLoadingKpis]    = useState(true)
-  const [loadingGrafico, setLoadingGrafico] = useState(true)
-  const [loadingTabela,  setLoadingTabela]  = useState(true)
-
   const refGrafico = useRef(null)
 
-  useEffect(() => {
-    getKPIsPosGraduacao().then(setKpis).catch(() => {}).finally(() => setLoadingKpis(false))
-  }, [])
-
-  useEffect(() => {
-    getFiltrosPosGraduacao(filtrosAtivos).then(setOpcoes).catch(() => {})
-  }, [filtrosAtivos])
-
-  useEffect(() => {
-    setLoadingGrafico(true)
-    getPosGraduacaoPorCentro(semChave(filtrosAtivos, 'centro')).then(setDadosPorCentro).catch(() => {}).finally(() => setLoadingGrafico(false))
-  }, [filtrosAtivos])
-
-  useEffect(() => {
-    setLoadingTabela(true)
-    getPosGraduacao({ ...filtrosAtivos, limit: 9999 })
-      .then((data) => setProgramas(Array.isArray(data) ? data : (data.items ?? [])))
-      .catch(() => {})
-      .finally(() => setLoadingTabela(false))
-  }, [filtrosAtivos])
+  const [kpis, loadingKpis] = useBusca(getKPIsPosGraduacao, 'kpis', {})
+  const [opcoes] = useBusca(() => getFiltrosPosGraduacao(filtrosAtivos), filtrosAtivos, {})
+  const [dadosPorCentro, loadingGrafico] = useBusca(
+    () => getPosGraduacaoPorCentro(semChave(filtrosAtivos, 'centro')), filtrosAtivos, [])
+  const [programas, loadingTabela] = useBusca(
+    () => getPosGraduacao({ ...filtrosAtivos, limit: 9999 }).then(comoLista), filtrosAtivos, [])
 
   const alternarCentro = (v) => setFiltroCentro((atual) => alternarValor(atual, v))
 

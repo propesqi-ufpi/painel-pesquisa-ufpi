@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { getKPIsBolsistas, getFiltrosBolsistas, getBolsistasPorCampus, getBolsistas } from '../api/index.js'
 import SkeletonCard from '../components/SkeletonCard'
 import ChipsFiltros from '../components/ChipsFiltros'
@@ -14,6 +14,7 @@ import BarrasHorizontais from '../components/graficos/BarrasHorizontais'
 import DicaFiltro from '../components/graficos/DicaFiltro'
 import { formatarNumero } from '../utils/numeros'
 import NumeroAnimado from '../components/NumeroAnimado'
+import useBusca, { comoLista } from '../utils/useBusca'
 
 // Parâmetros da API guardados na URL (TAB-04).
 const FILTROS = {
@@ -45,10 +46,6 @@ function CardGrande({ titulo, valor, loading }) {
 }
 
 export default function Bolsistas() {
-  const [kpis,           setKpis]           = useState({})
-  const [opcoes,         setOpcoes]         = useState({})
-  const [dadosPorCampus, setDadosPorCampus] = useState([])
-  const [bolsistas,      setBolsistas]      = useState([])
 
   const { campo, ativos: filtrosAtivos, limpar: limparFiltros } = useFiltros(FILTROS)
   const [filtroModalidade, setFiltroModalidade] = campo('modalidade')
@@ -56,36 +53,15 @@ export default function Bolsistas() {
   const [filtroCentro, setFiltroCentro] = campo('campus_centro')
   const [filtroNome, setFiltroNome] = campo('nome')
 
-  const [loadingKpis,    setLoadingKpis]    = useState(true)
-  const [loadingGrafico, setLoadingGrafico] = useState(true)
-  const [loadingTabela,  setLoadingTabela]  = useState(true)
-
   const refGrafico = useRef(null)
 
-  useEffect(() => {
-    getKPIsBolsistas().then(setKpis).catch(() => {}).finally(() => setLoadingKpis(false))
-  }, [])
-
-  useEffect(() => {
-    getFiltrosBolsistas(filtrosAtivos).then(setOpcoes).catch(() => {})
-  }, [filtrosAtivos])
-
-  useEffect(() => {
-    setLoadingGrafico(true)
-    getBolsistasPorCampus(semChave(filtrosAtivos, 'campus_centro'))
-      .then(setDadosPorCampus)
-      .catch(() => {})
-      .finally(() => setLoadingGrafico(false))
-  }, [filtrosAtivos])
-
+  const [kpis, loadingKpis] = useBusca(getKPIsBolsistas, 'kpis', {})
+  const [opcoes] = useBusca(() => getFiltrosBolsistas(filtrosAtivos), filtrosAtivos, {})
+  const [dadosPorCampus, loadingGrafico] = useBusca(
+    () => getBolsistasPorCampus(semChave(filtrosAtivos, 'campus_centro')), filtrosAtivos, [])
   // A lista segue todos os filtros, inclusive o campus escolhido no gráfico.
-  useEffect(() => {
-    setLoadingTabela(true)
-    getBolsistas({ ...filtrosAtivos, limit: 9999 })
-      .then((data) => setBolsistas(Array.isArray(data) ? data : (data.items ?? [])))
-      .catch(() => {})
-      .finally(() => setLoadingTabela(false))
-  }, [filtrosAtivos])
+  const [bolsistas, loadingTabela] = useBusca(
+    () => getBolsistas({ ...filtrosAtivos, limit: 9999 }).then(comoLista), filtrosAtivos, [])
 
   const alternarCampus = (v) => setFiltroCentro((atual) => alternarValor(atual, v))
 

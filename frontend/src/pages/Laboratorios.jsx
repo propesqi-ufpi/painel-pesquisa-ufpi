@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { getKPIsLaboratorios, getFiltrosLaboratorios, getLaboratoriosPorCentro, getLaboratorios } from '../api/index.js'
 import SkeletonCard from '../components/SkeletonCard'
 import ChipsFiltros from '../components/ChipsFiltros'
@@ -14,6 +14,7 @@ import useFiltros from '../utils/useFiltros'
 import BarrasHorizontais from '../components/graficos/BarrasHorizontais'
 import DicaFiltro from '../components/graficos/DicaFiltro'
 import NumeroAnimado from '../components/NumeroAnimado'
+import useBusca, { comoLista } from '../utils/useBusca'
 
 // Parâmetros da API guardados na URL (TAB-04).
 const FILTROS = {
@@ -44,41 +45,19 @@ function CardLabs({ valor, loading }) {
 const centroFiltravel = (v) => v !== 'Em branco'
 
 export default function Laboratorios() {
-  const [kpis,           setKpis]           = useState({})
-  const [opcoes,         setOpcoes]         = useState({})
-  const [dadosPorCentro, setDadosPorCentro] = useState([])
-  const [labs,           setLabs]           = useState([])
 
   const { campo, ativos: filtrosAtivos, limpar: limparFiltros } = useFiltros(FILTROS)
   const [filtroNome, setFiltroNome] = campo('nome')
   const [filtroCentro, setFiltroCentro] = campo('centro_campi')
 
-  const [loadingKpis,    setLoadingKpis]    = useState(true)
-  const [loadingGrafico, setLoadingGrafico] = useState(true)
-  const [loadingTabela,  setLoadingTabela]  = useState(true)
-
   const refGrafico = useRef(null)
 
-  useEffect(() => {
-    getKPIsLaboratorios().then(setKpis).catch(() => {}).finally(() => setLoadingKpis(false))
-  }, [])
-
-  useEffect(() => {
-    getFiltrosLaboratorios(filtrosAtivos).then(setOpcoes).catch(() => {})
-  }, [filtrosAtivos])
-
-  useEffect(() => {
-    setLoadingGrafico(true)
-    getLaboratoriosPorCentro(semChave(filtrosAtivos, 'centro_campi')).then(setDadosPorCentro).catch(() => {}).finally(() => setLoadingGrafico(false))
-  }, [filtrosAtivos])
-
-  useEffect(() => {
-    setLoadingTabela(true)
-    getLaboratorios({ ...filtrosAtivos, limit: 9999 })
-      .then((data) => setLabs(Array.isArray(data) ? data : (data.items ?? [])))
-      .catch(() => {})
-      .finally(() => setLoadingTabela(false))
-  }, [filtrosAtivos])
+  const [kpis, loadingKpis] = useBusca(getKPIsLaboratorios, 'kpis', {})
+  const [opcoes] = useBusca(() => getFiltrosLaboratorios(filtrosAtivos), filtrosAtivos, {})
+  const [dadosPorCentro, loadingGrafico] = useBusca(
+    () => getLaboratoriosPorCentro(semChave(filtrosAtivos, 'centro_campi')), filtrosAtivos, [])
+  const [labs, loadingTabela] = useBusca(
+    () => getLaboratorios({ ...filtrosAtivos, limit: 9999 }).then(comoLista), filtrosAtivos, [])
 
   // "Em branco" é o rótulo do backend para centro vazio; não é um valor filtrável.
   const alternarCentro = (v) => { if (centroFiltravel(v)) setFiltroCentro((atual) => alternarValor(atual, v)) }
