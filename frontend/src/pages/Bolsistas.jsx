@@ -12,6 +12,7 @@ import { alternarValor, semChave } from '../utils/filtroCruzado'
 import BarrasHorizontais from '../components/graficos/BarrasHorizontais'
 import DicaFiltro from '../components/graficos/DicaFiltro'
 import { formatarNumero } from '../utils/numeros'
+import NumeroAnimado from '../components/NumeroAnimado'
 
 const COLUNAS = [
   { key: 'nome',          label: 'NOME', tipo: 'pessoa' },
@@ -29,9 +30,9 @@ function fa(arr) { return arr.length > 0 ? arr : undefined }
 function CardGrande({ titulo, valor, loading }) {
   if (loading) return <SkeletonCard />
   return (
-    <div className="h-full bg-faixa text-white rounded-xl px-4 py-4 flex flex-col items-center justify-center text-center">
+    <div className="cartao-kpi h-full bg-faixa text-white rounded-xl px-4 py-4 flex flex-col items-center justify-center text-center">
       <p className="text-sm font-bold uppercase tracking-widest opacity-80">{titulo}</p>
-      <p className="text-4xl font-bold mt-2">{valor ?? '—'}</p>
+      <p className="text-4xl font-bold mt-2 tabular-nums"><NumeroAnimado valor={valor} /></p>
     </div>
   )
 }
