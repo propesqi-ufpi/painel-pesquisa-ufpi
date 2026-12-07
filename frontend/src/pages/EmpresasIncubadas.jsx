@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import {
   getKPIsIncubadas, getFiltrosIncubadas,
   getIncubadasPorIncubadora, getIncubadas,
@@ -18,6 +18,7 @@ import { alternarValor, semChave } from '../utils/filtroCruzado'
 import useFiltros from '../utils/useFiltros'
 import Rosca from '../components/graficos/Rosca'
 import DicaFiltro from '../components/graficos/DicaFiltro'
+import useBusca, { comoLista } from '../utils/useBusca'
 
 // Parâmetros da API guardados na URL (TAB-04).
 const FILTROS = {
@@ -36,41 +37,19 @@ const COLUNAS = [
 export default function EmpresasIncubadas() {
   const cores = useCoresGrafico()
   const corDe = useCorPorCategoria(cores)
-  const [kpis,               setKpis]               = useState({})
-  const [opcoes,             setOpcoes]             = useState({})
-  const [dadosPorIncubadora, setDadosPorIncubadora] = useState([])
-  const [incubadas,          setIncubadas]          = useState([])
 
   const { campo, ativos: filtrosAtivos, limpar: limparFiltros } = useFiltros(FILTROS)
   const [filtroIncubadora, setFiltroIncubadora] = campo('incubadora')
   const [filtroSituacao, setFiltroSituacao] = campo('situacao')
 
-  const [loadingKpis,    setLoadingKpis]    = useState(true)
-  const [loadingGrafico, setLoadingGrafico] = useState(true)
-  const [loadingTabela,  setLoadingTabela]  = useState(true)
-
   const refGrafico = useRef(null)
 
-  useEffect(() => {
-    getKPIsIncubadas().then(setKpis).catch(() => {}).finally(() => setLoadingKpis(false))
-  }, [])
-
-  useEffect(() => {
-    getFiltrosIncubadas(filtrosAtivos).then(setOpcoes).catch(() => {})
-  }, [filtrosAtivos])
-
-  useEffect(() => {
-    setLoadingGrafico(true)
-    getIncubadasPorIncubadora(semChave(filtrosAtivos, 'incubadora')).then(setDadosPorIncubadora).catch(() => {}).finally(() => setLoadingGrafico(false))
-  }, [filtrosAtivos])
-
-  useEffect(() => {
-    setLoadingTabela(true)
-    getIncubadas({ ...filtrosAtivos, limit: 9999 })
-      .then((data) => setIncubadas(Array.isArray(data) ? data : (data.items ?? [])))
-      .catch(() => {})
-      .finally(() => setLoadingTabela(false))
-  }, [filtrosAtivos])
+  const [kpis, loadingKpis] = useBusca(getKPIsIncubadas, 'kpis', {})
+  const [opcoes] = useBusca(() => getFiltrosIncubadas(filtrosAtivos), filtrosAtivos, {})
+  const [dadosPorIncubadora, loadingGrafico] = useBusca(
+    () => getIncubadasPorIncubadora(semChave(filtrosAtivos, 'incubadora')), filtrosAtivos, [])
+  const [incubadas, loadingTabela] = useBusca(
+    () => getIncubadas({ ...filtrosAtivos, limit: 9999 }).then(comoLista), filtrosAtivos, [])
 
   const alternarIncubadora = (v) => setFiltroIncubadora((atual) => alternarValor(atual, v))
 

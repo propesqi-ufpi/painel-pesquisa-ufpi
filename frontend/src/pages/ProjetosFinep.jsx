@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { getKPIsFinep, getFiltrosFinep, getRelacaoTipoFinep, getPorCentroFinep } from '../api/index.js'
 import CardMetrica from '../components/CardMetrica'
 import SkeletonCard from '../components/SkeletonCard'
@@ -14,6 +14,7 @@ import useFiltros from '../utils/useFiltros'
 import Rosca from '../components/graficos/Rosca'
 import BarrasHorizontais from '../components/graficos/BarrasHorizontais'
 import DicaFiltro from '../components/graficos/DicaFiltro'
+import useBusca from '../utils/useBusca'
 
 function formatarMi(v) {
   if (v == null) return '-'
@@ -33,10 +34,6 @@ const FILTROS = {
 export default function ProjetosFinep() {
   const cores = useCoresGrafico()
   const corDe = useCorPorCategoria(cores)
-  const [kpis,           setKpis]           = useState({})
-  const [opcoes,         setOpcoes]         = useState({})
-  const [dadosRelacao,   setDadosRelacao]   = useState([])
-  const [dadosPorCentro, setDadosPorCentro] = useState([])
 
   const { campo, ativos: filtrosAtivos, limpar: limparFiltros } = useFiltros(FILTROS)
   const [filtroAnoInicio, setFiltroAnoInicio] = campo('ano_inicio')
@@ -46,28 +43,20 @@ export default function ProjetosFinep() {
   const [filtroSituacao, setFiltroSituacao] = campo('situacao')
   const [filtroModalidade, setFiltroModalidade] = campo('modalidade')
 
-  const [loadingKpis,     setLoadingKpis]     = useState(true)
-  const [loadingGraficos, setLoadingGraficos] = useState(true)
-
   const refGraficoDonut  = useRef(null)
   const refGraficoCentro = useRef(null)
 
-  useEffect(() => {
-    getKPIsFinep().then(setKpis).catch(() => {}).finally(() => setLoadingKpis(false))
-  }, [])
-
-  useEffect(() => {
-    getFiltrosFinep(filtrosAtivos).then(setOpcoes).catch(() => {})
-  }, [filtrosAtivos])
-
-  useEffect(() => {
-    setLoadingGraficos(true)
-    // Cada gráfico ignora o próprio filtro: mostra tudo e destaca o que está selecionado.
-    Promise.all([getRelacaoTipoFinep(semChave(filtrosAtivos, 'modalidade')), getPorCentroFinep(semChave(filtrosAtivos, 'centro'))])
-      .then(([relacao, centro]) => { setDadosRelacao(relacao); setDadosPorCentro(centro) })
-      .catch(() => {})
-      .finally(() => setLoadingGraficos(false))
-  }, [filtrosAtivos])
+  const [kpis, loadingKpis] = useBusca(getKPIsFinep, 'kpis', {})
+  const [opcoes] = useBusca(() => getFiltrosFinep(filtrosAtivos), filtrosAtivos, {})
+  // Cada gráfico ignora o próprio filtro: mostra tudo e destaca o que está selecionado.
+  const [graficos, loadingGraficos] = useBusca(
+    () => Promise.all([
+      getRelacaoTipoFinep(semChave(filtrosAtivos, 'modalidade')),
+      getPorCentroFinep(semChave(filtrosAtivos, 'centro')),
+    ]).then(([relacao, centro]) => ({ relacao, centro })),
+    filtrosAtivos, { relacao: [], centro: [] })
+  const dadosRelacao = graficos.relacao
+  const dadosPorCentro = graficos.centro
 
   const alternarModalidade = (v) => setFiltroModalidade((atual) => alternarValor(atual, v))
   const alternarCentro     = (v) => setFiltroCentro((atual) => alternarValor(atual, v))

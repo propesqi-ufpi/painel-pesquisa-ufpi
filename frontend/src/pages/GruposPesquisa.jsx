@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { getKPIsGrupos, getFiltrosGrupos, getGruposPorArea, getGrupos } from '../api/index.js'
 import SkeletonCard from '../components/SkeletonCard'
 import ChipsFiltros from '../components/ChipsFiltros'
@@ -14,6 +14,7 @@ import useFiltros from '../utils/useFiltros'
 import BarrasHorizontais from '../components/graficos/BarrasHorizontais'
 import DicaFiltro from '../components/graficos/DicaFiltro'
 import NumeroAnimado from '../components/NumeroAnimado'
+import useBusca, { comoLista } from '../utils/useBusca'
 
 // Parâmetros da API guardados na URL (TAB-04).
 const FILTROS = {
@@ -42,45 +43,21 @@ function CardGrupos({ valor, loading }) {
 }
 
 export default function GruposPesquisa() {
-  const [kpis,         setKpis]         = useState({})
-  const [opcoes,       setOpcoes]       = useState({})
-  const [dadosPorArea, setDadosPorArea] = useState([])
-  const [grupos,       setGrupos]       = useState([])
 
   const { campo, ativos: filtrosAtivos, limpar: limparFiltros } = useFiltros(FILTROS)
   const [filtroNome, setFiltroNome] = campo('nome_grupo')
   const [filtroArea, setFiltroArea] = campo('area_predominante')
   const [filtroAno, setFiltroAno] = campo('ultimo_envio')
 
-  const [loadingKpis,    setLoadingKpis]    = useState(true)
-  const [loadingGrafico, setLoadingGrafico] = useState(true)
-  const [loadingTabela,  setLoadingTabela]  = useState(true)
-
   const refGrafico = useRef(null)
 
-  useEffect(() => {
-    getKPIsGrupos().then(setKpis).catch(() => {}).finally(() => setLoadingKpis(false))
-  }, [])
-
-  useEffect(() => {
-    getFiltrosGrupos(filtrosAtivos).then(setOpcoes).catch(() => {})
-  }, [filtrosAtivos])
-
-  useEffect(() => {
-    setLoadingGrafico(true)
-    getGruposPorArea(semChave(filtrosAtivos, 'area_predominante'))
-      .then((data) => setDadosPorArea(Array.isArray(data) ? data : []))
-      .catch(() => {})
-      .finally(() => setLoadingGrafico(false))
-  }, [filtrosAtivos])
-
-  useEffect(() => {
-    setLoadingTabela(true)
-    getGrupos({ ...filtrosAtivos, limit: 9999 })
-      .then((data) => setGrupos(Array.isArray(data) ? data : (data.items ?? [])))
-      .catch(() => {})
-      .finally(() => setLoadingTabela(false))
-  }, [filtrosAtivos])
+  const [kpis, loadingKpis] = useBusca(getKPIsGrupos, 'kpis', {})
+  const [opcoes] = useBusca(() => getFiltrosGrupos(filtrosAtivos), filtrosAtivos, {})
+  const [dadosPorArea, loadingGrafico] = useBusca(
+    () => getGruposPorArea(semChave(filtrosAtivos, 'area_predominante')).then((d) => (Array.isArray(d) ? d : [])),
+    filtrosAtivos, [])
+  const [grupos, loadingTabela] = useBusca(
+    () => getGrupos({ ...filtrosAtivos, limit: 9999 }).then(comoLista), filtrosAtivos, [])
 
   const alternarArea = (v) => setFiltroArea((atual) => alternarValor(atual, v))
 

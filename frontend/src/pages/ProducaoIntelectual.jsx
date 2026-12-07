@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts'
@@ -22,6 +22,7 @@ import BotaoExportarCSV from '../components/BotaoExportarCSV'
 import BotaoExportarPNG from '../components/BotaoExportarPNG'
 import { iconPatentes, iconSoftwares, iconMarcas } from '../assets/icons.js'
 import useFiltros from '../utils/useFiltros'
+import useBusca, { comoLista } from '../utils/useBusca'
 
 const COLUNAS_VITRINE = [
   { key: 'pedido',     label: 'PEDIDO', curta: true },
@@ -40,51 +41,31 @@ const FILTROS = {
 
 export default function ProducaoIntelectual() {
   const cores = useCoresGrafico()
-  const [kpis, setKpis] = useState({})
-  const [tiposDisponiveis, setTiposDisponiveis] = useState([])
-  const [anosDisponiveis,  setAnosDisponiveis]  = useState([])
 
   const { campo, ativos: filtrosAtivos, limpar: limparFiltros } = useFiltros(FILTROS)
   const [filtroInventor, setFiltroInventor] = campo('inventor')
   const [filtroAno,      setFiltroAno]      = campo('ano')
   const [filtroTipo,     setFiltroTipo]     = campo('tipo')
 
-  const [dadosPatentes,  setDadosPatentes]  = useState([])
-  const [dadosSoftwares, setDadosSoftwares] = useState([])
-  const [vitrine,        setVitrine]        = useState([])
-
-  const [loadingKpis,     setLoadingKpis]     = useState(true)
-  const [loadingGraficos, setLoadingGraficos] = useState(true)
-  const [loadingVitrine,  setLoadingVitrine]  = useState(true)
-
   const refGraficoPatentes  = useRef(null)
   const refGraficoSoftwares = useRef(null)
 
-  useEffect(() => {
-    getKPIsProducao().then(setKpis).catch(() => {}).finally(() => setLoadingKpis(false))
-    getTiposProducao().then((data) => setTiposDisponiveis(data.map((t) => ({ value: t, label: t })))).catch(() => {})
-    getAnosProducao().then((data) => setAnosDisponiveis(data.map((a) => ({ value: String(a), label: String(a) })))).catch(() => {})
-  }, [])
-
+  const [kpis, loadingKpis] = useBusca(getKPIsProducao, 'kpis', {})
+  const [tiposDisponiveis] = useBusca(
+    () => getTiposProducao().then((data) => data.map((t) => ({ value: t, label: t }))), 'tipos', [])
+  const [anosDisponiveis] = useBusca(
+    () => getAnosProducao().then((data) => data.map((a) => ({ value: String(a), label: String(a) }))), 'anos', [])
   // Os gráficos por ano ignoram o filtro de ano: mostram todos os anos e destacam os selecionados.
-  useEffect(() => {
-    setLoadingGraficos(true)
-    Promise.all([
+  const [graficos, loadingGraficos] = useBusca(
+    () => Promise.all([
       getProducaoAnual({ tipo: 'PATENTE' }),
       getProducaoAnual({ tipo: 'SOFTWARE' }),
-    ])
-      .then(([patentes, softwares]) => { setDadosPatentes(patentes); setDadosSoftwares(softwares) })
-      .catch(() => {})
-      .finally(() => setLoadingGraficos(false))
-  }, [])
-
-  useEffect(() => {
-    setLoadingVitrine(true)
-    getVitrine({ ...filtrosAtivos, limit: 9999 })
-      .then((data) => setVitrine(Array.isArray(data) ? data : (data.items ?? [])))
-      .catch(() => {})
-      .finally(() => setLoadingVitrine(false))
-  }, [filtrosAtivos])
+    ]).then(([patentes, softwares]) => ({ patentes, softwares })),
+    'graficos', { patentes: [], softwares: [] })
+  const dadosPatentes = graficos.patentes
+  const dadosSoftwares = graficos.softwares
+  const [vitrine, loadingVitrine] = useBusca(
+    () => getVitrine({ ...filtrosAtivos, limit: 9999 }).then(comoLista), filtrosAtivos, [])
 
   const alternarAno = (v) => setFiltroAno((atual) => alternarValor(atual, v))
 
