@@ -14,11 +14,12 @@ global.ResizeObserver = class ResizeObserver {
 global.URL.createObjectURL = vi.fn(() => 'blob:mock-url')
 global.URL.revokeObjectURL = vi.fn()
 
-// matchMedia não existe no jsdom
+// matchMedia não existe no jsdom. Os testes rodam como "menos movimento":
+// contagens e gráficos mostram o valor final na hora (VIS-05).
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
   value: vi.fn().mockImplementation((query) => ({
-    matches: false,
+    matches: query.includes('prefers-reduced-motion: reduce'),
     media: query,
     onchange: null,
     addListener: vi.fn(),

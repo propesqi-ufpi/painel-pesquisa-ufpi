@@ -13,6 +13,7 @@ import { alternarValor, semChave } from '../utils/filtroCruzado'
 import useFiltros from '../utils/useFiltros'
 import BarrasHorizontais from '../components/graficos/BarrasHorizontais'
 import DicaFiltro from '../components/graficos/DicaFiltro'
+import NumeroAnimado from '../components/NumeroAnimado'
 
 // Parâmetros da API guardados na URL (TAB-04).
 const FILTROS = {
@@ -31,10 +32,10 @@ const COLUNAS = [
 function CardLabs({ valor, loading }) {
   if (loading) return <SkeletonCard />
   return (
-    <div className="h-full bg-faixa text-white rounded-xl px-4 py-4 flex flex-col items-center justify-center text-center">
+    <div className="cartao-kpi h-full bg-faixa text-white rounded-xl px-4 py-4 flex flex-col items-center justify-center text-center">
       <p className="text-xs font-bold uppercase tracking-wide opacity-80">Laboratórios</p>
       <img src={iconLaboratorios} alt="" className="w-7 h-7 object-contain mt-2 opacity-90" />
-      <p className="text-3xl font-bold mt-2">{valor ?? '—'}</p>
+      <p className="text-3xl font-bold mt-2 tabular-nums"><NumeroAnimado valor={valor} /></p>
     </div>
   )
 }
