@@ -67,4 +67,52 @@ describe('FiltroSelect', () => {
     render(<FiltroSelect label="X" value={['a', 'b']} onChange={() => {}} options={options} />)
     expect(screen.getByRole('button', { name: /2 selecionados/i })).toBeInTheDocument()
   })
+
+  describe('acessibilidade (VIS-08)', () => {
+    it('o botão diz qual é o filtro e o valor atual', () => {
+      render(<FiltroSelect label="Centro" value={['a']} onChange={() => {}} options={options} />)
+      expect(screen.getByRole('button', { name: 'Centro: Opção A' })).toBeInTheDocument()
+    })
+
+    it('informa se está aberto e liga o botão ao painel', () => {
+      render(<FiltroSelect label="Centro" value={[]} onChange={() => {}} options={options} />)
+      const botao = screen.getByRole('button', { name: 'Centro: Todos' })
+      expect(botao).toHaveAttribute('aria-expanded', 'false')
+      fireEvent.click(botao)
+      expect(botao).toHaveAttribute('aria-expanded', 'true')
+      const painel = screen.getByRole('group', { name: 'Centro' })
+      expect(botao).toHaveAttribute('aria-controls', painel.id)
+    })
+
+    it('Esc fecha o painel e devolve o foco ao botão', () => {
+      render(<FiltroSelect label="Centro" value={[]} onChange={() => {}} options={options} />)
+      const botao = screen.getByRole('button', { name: 'Centro: Todos' })
+      fireEvent.click(botao)
+      const caixa = screen.getByLabelText('Opção A')
+      caixa.focus()
+      fireEvent.keyDown(caixa, { key: 'Escape' })
+      expect(screen.queryByRole('group')).toBeNull()
+      expect(botao).toHaveFocus()
+    })
+
+    it('sair do componente com Tab fecha o painel', () => {
+      render(
+        <>
+          <FiltroSelect label="Centro" value={[]} onChange={() => {}} options={options} />
+          <button type="button">Depois</button>
+        </>
+      )
+      fireEvent.click(screen.getByRole('button', { name: 'Centro: Todos' }))
+      const caixa = screen.getByLabelText('Opção B')
+      fireEvent.blur(caixa, { relatedTarget: screen.getByRole('button', { name: 'Depois' }) })
+      expect(screen.queryByRole('group')).toBeNull()
+    })
+
+    it('foco dentro do painel não o fecha', () => {
+      render(<FiltroSelect label="Centro" value={[]} onChange={() => {}} options={options} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Centro: Todos' }))
+      fireEvent.blur(screen.getByLabelText('Opção A'), { relatedTarget: screen.getByLabelText('Opção B') })
+      expect(screen.getByRole('group')).toBeInTheDocument()
+    })
+  })
 })

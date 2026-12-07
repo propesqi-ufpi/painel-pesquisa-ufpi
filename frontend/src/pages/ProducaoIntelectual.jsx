@@ -130,9 +130,9 @@ export default function ProducaoIntelectual() {
 
           <div className="bg-superficie rounded-xl p-3 shadow-sm">
             <div ref={refGraficoPatentes}>
-              <h3 className="text-xs font-semibold text-center text-texto mb-2">
+              <h2 className="text-xs font-semibold text-center text-texto mb-2">
                 Patentes depositadas x Ano
-              </h3>
+              </h2>
               <DicaFiltro />
               {loadingGraficos ? (
                 <div className="h-36 flex items-center justify-center text-texto-suave text-xs">Carregando…</div>
@@ -155,9 +155,9 @@ export default function ProducaoIntelectual() {
 
           <div className="bg-superficie rounded-xl p-3 shadow-sm">
             <div ref={refGraficoSoftwares}>
-              <h3 className="text-xs font-semibold text-center text-texto mb-2">
+              <h2 className="text-xs font-semibold text-center text-texto mb-2">
                 Softwares Registrados x Ano
-              </h3>
+              </h2>
               <DicaFiltro />
               {loadingGraficos ? (
                 <div className="h-36 flex items-center justify-center text-texto-suave text-xs">Carregando…</div>
@@ -182,9 +182,9 @@ export default function ProducaoIntelectual() {
         {/* Tabela Vitrine */}
         <div className="cartao-tabela">
           <div className="flex items-center justify-between mb-2 flex-shrink-0">
-            <h3 className="text-xs font-semibold text-texto">
+            <h2 className="text-xs font-semibold text-texto">
               Informações das Produções Intelectuais
-            </h3>
+            </h2>
             <BotaoExportarCSV dados={vitrine} nomeArquivo="producao_intelectual" colunas={COLUNAS_VITRINE} />
           </div>
           <div className="cartao-tabela-corpo">

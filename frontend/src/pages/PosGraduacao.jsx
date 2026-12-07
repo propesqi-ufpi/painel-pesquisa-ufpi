@@ -111,9 +111,9 @@ export default function PosGraduacao() {
         {/* Gráfico */}
         <div className="topo-grafico bg-superficie rounded-xl p-3 shadow-sm">
           <div ref={refGrafico}>
-            <h3 className="text-xs font-semibold text-center text-texto mb-1">
+            <h2 className="text-xs font-semibold text-center text-texto mb-1">
               Nº de Pós-graduação x Centro
-            </h3>
+            </h2>
             <DicaFiltro />
             {loadingGrafico ? (
               <div className="h-40 flex items-center justify-center text-texto-suave text-xs">Carregando…</div>
@@ -144,9 +144,9 @@ export default function PosGraduacao() {
       {/* ── Tabela ── */}
       <div className="cartao-tabela">
         <div className="flex items-center justify-between mb-2 flex-shrink-0">
-          <h3 className="text-xs font-semibold text-texto">
+          <h2 className="text-xs font-semibold text-texto">
             Informações dos Programas de Pós-Graduação
-          </h3>
+          </h2>
           <BotaoExportarCSV dados={programas} nomeArquivo="pos_graduacao" colunas={COLUNAS} />
         </div>
         <div className="cartao-tabela-corpo">

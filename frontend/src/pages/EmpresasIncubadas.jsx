@@ -121,9 +121,9 @@ export default function EmpresasIncubadas() {
       {/* Donut */}
       <div className="bg-superficie rounded-xl p-3 shadow-sm flex flex-col">
         <div ref={refGrafico} className="flex-1 flex flex-col">
-          <h3 className="text-xs font-semibold text-center text-texto mb-2">
+          <h2 className="text-xs font-semibold text-center text-texto mb-2">
             Número de Empresas Incubadas por Incubadora
-          </h3>
+          </h2>
           <DicaFiltro />
           {loadingGrafico ? (
             <div className="h-48 flex items-center justify-center text-texto-suave text-xs">Carregando…</div>
@@ -147,9 +147,9 @@ export default function EmpresasIncubadas() {
       {/* Tabela */}
       <div className="cartao-tabela">
         <div className="flex items-center justify-between mb-2 flex-shrink-0">
-          <h3 className="text-xs font-semibold text-texto">
+          <h2 className="text-xs font-semibold text-texto">
             Informações das Empresas
-          </h3>
+          </h2>
           <BotaoExportarCSV dados={incubadas} nomeArquivo="incubadas" colunas={COLUNAS} />
         </div>
         <div className="cartao-tabela-corpo">
