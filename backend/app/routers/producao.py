@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, Query, HTTPException, status
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 from app import models, schemas
+from app.pessoas import chave_pessoa, chaves_do_campo, contar_pessoas
 from app.dependencies import get_db, verificar_autenticacao
 
 router = APIRouter(prefix="/producao", tags=["Produção Intelectual"])
@@ -66,13 +67,9 @@ def vitrine_inventores(
     db: Session = Depends(get_db),
     _: dict = Depends(verificar_autenticacao),
 ):
-    rows = (
-        db.query(_VIT.inventores)
-        .filter(_VIT.inventores != None, _VIT.inventores != "")
-        .distinct()
-        .all()
-    )
-    return sorted(r[0] for r in rows)
+    """Cada inventor uma vez, já separado dos colegas de patente."""
+    campos = db.query(_VIT.inventores).filter(_VIT.inventores != None, _VIT.inventores != "")
+    return sorted((nome for nome, _ in contar_pessoas(c for (c,) in campos)), key=chave_pessoa)
 
 
 @router.get("/vitrine", response_model=list[schemas.VitrineProducaoOut])
@@ -88,8 +85,12 @@ def listar_vitrine(
     q = db.query(_VIT)
     if tipo:     q = q.filter(or_(*[_VIT.tipo == t.upper() for t in tipo]))
     if ano:      q = q.filter(_VIT.ano.in_(ano))
-    if inventor: q = q.filter(_VIT.inventores.ilike(f"%{inventor}%"))
-    return q.offset(skip).limit(limit).all()
+    if not inventor:
+        return q.offset(skip).limit(limit).all()
+    # Busca sem acento nem caixa, em cada inventor separado ("joao" acha "JOÃO").
+    busca = chave_pessoa(inventor)
+    achados = [v for v in q.order_by(_VIT.id) if any(busca in k for k in chaves_do_campo(v.inventores))]
+    return achados[skip:skip + limit]
 
 
 @router.get("/vitrine/{id}", response_model=schemas.VitrineProducaoOut)

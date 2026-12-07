@@ -43,6 +43,7 @@ export const getProjetosPDI     = (params) => api.get('/api/projetos/pdi', { par
 export const getKPIsProjetosPDI = ()       => api.get('/api/projetos/pdi/kpis').then(r)
 export const getPorAreaPDI      = (params) => api.get('/api/projetos/pdi/por-area', { params }).then(r)
 export const getPorCentroPDI    = (params) => api.get('/api/projetos/pdi/por-centro', { params }).then(r)
+export const getPorCoordenadorPDI = (params) => api.get('/api/projetos/pdi/por-coordenador', { params }).then(r)
 export const getFiltrosPDI      = (params) => api.get('/api/projetos/pdi/filtros', { params }).then(r)
 
 // Projetos FINEP
