@@ -227,3 +227,14 @@ class ChatMensagem(Base):
     tokens_entrada = Column(Integer, nullable=True)
     tokens_saida = Column(Integer, nullable=True)
     criada_em = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
+class ChatOrientacao(Base):
+    """Versões do texto de orientação do assistente; vale a mais recente."""
+    __tablename__ = "chat_orientacoes"
+
+    id = Column(Integer, primary_key=True)
+    instrucoes = Column(Text, nullable=False, default="")    # formato e tom
+    informacoes = Column(Text, nullable=False, default="")   # fatos provisórios, pesquisáveis
+    atualizado_por = Column(String(80), nullable=True)
+    atualizado_em = Column(DateTime, nullable=False, default=datetime.utcnow)

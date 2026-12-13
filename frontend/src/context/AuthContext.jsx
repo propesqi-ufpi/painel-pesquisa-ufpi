@@ -1,14 +1,28 @@
-import { createContext, useContext, useState } from 'react'
-import { login as apiLogin } from '../api/index.js'
+import { createContext, useContext, useEffect, useState } from 'react'
+import * as api from '../api/index.js'
 
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => localStorage.getItem('token'))
 
+  // Só decide o que o menu mostra; quem protege as rotas é a API.
+  const [admin, setAdmin] = useState(false)
+  useEffect(() => {
+    if (!token) return undefined
+    let vigente = true
+    Promise.resolve()
+      .then(() => api.quemSou())
+      .then((eu) => vigente && setAdmin(Boolean(eu.admin)))
+      .catch(() => {})
+    return () => {
+      vigente = false
+    }
+  }, [token])
+
   async function entrar(username, password) {
     try {
-      const data = await apiLogin(username, password)
+      const data = await api.login(username, password)
       const novoToken = data.access_token
       localStorage.setItem('token', novoToken)
       setToken(novoToken)
@@ -23,10 +37,11 @@ export function AuthProvider({ children }) {
   function sair() {
     localStorage.removeItem('token')
     setToken(null)
+    setAdmin(false)
   }
 
   return (
-    <AuthContext.Provider value={{ token, entrar, sair }}>
+    <AuthContext.Provider value={{ token, admin, entrar, sair }}>
       {children}
     </AuthContext.Provider>
   )

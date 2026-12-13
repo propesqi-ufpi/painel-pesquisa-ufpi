@@ -14,6 +14,7 @@ import PosGraduacao from './pages/PosGraduacao'
 import Laboratorios from './pages/Laboratorios'
 import Cadastro from './pages/Cadastro'
 import Assistente from './pages/Assistente'
+import AdminAssistente from './pages/AdminAssistente'
 
 function RotaProtegida({ children }) {
   const { token } = useAuth()
@@ -54,6 +55,8 @@ export default function App() {
           <Route path="incubadas" element={<EmpresasIncubadas />} />
           <Route path="pos-graduacao" element={<PosGraduacao />} />
           <Route path="laboratorios" element={<Laboratorios />} />
+          {/* A API só responde a administradores. */}
+          <Route path="admin/assistente" element={<AdminAssistente />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

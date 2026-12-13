@@ -5,6 +5,8 @@ from dataclasses import dataclass
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+LIMIAR = 0.45  # cobertura mínima para um trecho chegar ao modelo
+
 
 @dataclass
 class Resultado:
@@ -110,8 +112,16 @@ def com_aditivos(achados: list[Resultado], k: int, vagas: int = 3) -> list[Resul
     return aditivos + resto[:k - len(aditivos)]
 
 
+def com_provisorias(achados: list[Resultado], escolhidos: list[Resultado], vagas: int = 2) -> list[Resultado]:
+    """O que a coordenação registrou sobre o assunto não fica de fora por nota."""
+    extras = [a for a in achados if a.tipo == "informacoes" and a.cobertura >= LIMIAR][:vagas]
+    resto = [a for a in escolhidos if a not in extras]
+    return extras + resto[:len(escolhidos) - len(extras)] if escolhidos else extras
+
+
 def buscar(db: Session, pergunta: str, k: int = 6) -> list[Resultado]:
     achados = [Resultado(**linha) for linha in db.execute(
         _SQL, {"pergunta": termos_da(pergunta), "fora": programas_fora(pergunta)}
     ).mappings()]
-    return com_aditivos(achados, k) if _PRAZO.search(pergunta) else achados[:k]
+    escolhidos = com_aditivos(achados, k) if _PRAZO.search(pergunta) else achados[:k]
+    return com_provisorias(achados, escolhidos)

@@ -1,7 +1,7 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import {
-  Atom, FlaskConical, GraduationCap, IdCard, Landmark, LayoutDashboard,
+  Atom, Bot, FlaskConical, GraduationCap, IdCard, Landmark, LayoutDashboard,
   Lightbulb, LogOut, Microscope, PanelLeftClose, PanelLeftOpen, Rocket, Users,
 } from 'lucide-react'
 import SeletorTema from './SeletorTema'
@@ -41,6 +41,11 @@ const grupos = [
   },
 ]
 
+const administracao = {
+  titulo: 'Administração',
+  links: [{ to: '/admin/assistente', label: 'Assistente', Icone: Bot }],
+}
+
 // Classes que só valem a partir do desktop quando recolhida; no mobile a gaveta
 // aparece sempre aberta.
 const R = {
@@ -64,7 +69,7 @@ const linkClass = (recolhida) => ({ isActive }) =>
   ].join(' ')
 
 export default function Sidebar({ isOpen, onClose, recolhida = false, onAlternarRecolhida }) {
-  const { sair } = useAuth()
+  const { sair, admin } = useAuth()
   const navigate = useNavigate()
 
   function handleLogout() {
@@ -102,7 +107,7 @@ export default function Sidebar({ isOpen, onClose, recolhida = false, onAlternar
 
         {/* Navegação */}
         <nav aria-label="Seções do painel" className="flex-1 overflow-y-auto overflow-x-hidden py-3">
-          {grupos.map(({ titulo, links }, gi) => (
+          {(admin ? [...grupos, administracao] : grupos).map(({ titulo, links }, gi) => (
             <div key={titulo} role="group" aria-labelledby={`grupo-nav-${gi}`} className={gi ? 'mt-3' : ''}>
               <span
                 id={`grupo-nav-${gi}`}

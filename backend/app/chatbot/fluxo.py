@@ -14,7 +14,7 @@ from langgraph.types import StreamWriter
 
 from app.chatbot.busca import Resultado, cita_programa, sem_programas
 from app.chatbot.gerador import Geracao, GeradorResposta
-from app.chatbot.responder import ENCAMINHAMENTO, INSTRUCOES, LIMIAR, SEM_RESPOSTA, montar_mensagem
+from app.chatbot.responder import ENCAMINHAMENTO, LIMIAR, SEM_RESPOSTA, instrucoes_com, montar_mensagem
 
 # Nenhum rastreamento sai para terceiros, mesmo que o ambiente peça.
 os.environ["LANGSMITH_TRACING"] = os.environ["LANGCHAIN_TRACING_V2"] = "false"
@@ -81,7 +81,7 @@ def conferir_citacoes(texto: str, uteis: list[Resultado]) -> tuple[str, list[dic
 
 
 def montar_fluxo(buscar: Callable[[str], list[Resultado]], gerador: GeradorResposta,
-                 limiar: float = LIMIAR):
+                 limiar: float = LIMIAR, orientacoes: str = ""):
     def entender(estado: Estado):
         return {"consulta": reescrever(estado["pergunta"], estado.get("historico", []))}
 
@@ -94,7 +94,7 @@ def montar_fluxo(buscar: Callable[[str], list[Resultado]], gerador: GeradorRespo
 
     async def responder(estado: Estado, writer: StreamWriter):
         texto, geracao, liberado = "", Geracao(""), False
-        async for pedaco in gerador.transmitir(INSTRUCOES, _com_historico(estado)):
+        async for pedaco in gerador.transmitir(instrucoes_com(orientacoes), _com_historico(estado)):
             if isinstance(pedaco, Geracao):
                 geracao = pedaco
                 continue

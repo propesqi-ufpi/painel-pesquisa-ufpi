@@ -1,10 +1,9 @@
 """Busca → limiar → modelo ou encaminhamento (CHT-04)."""
 from dataclasses import dataclass, field
 
-from app.chatbot.busca import Resultado
+from app.chatbot.busca import LIMIAR, Resultado
 from app.chatbot.gerador import Geracao, GeradorResposta
 
-LIMIAR = 0.45
 SEM_RESPOSTA = "NAO_ENCONTRADO"
 
 ENCAMINHAMENTO = (
@@ -17,10 +16,19 @@ INSTRUCOES = f"""Você é o assistente da Pró-Reitoria de Pesquisa e Inovação
 Responda em português, de forma curta e direta, usando SOMENTE os trechos fornecidos.
 Regras:
 - Depois de cada afirmação, cite o trecho de onde ela veio, no formato [1], [2].
+- "Informações provisórias da PROPESQI" foram registradas pela coordenação: se divergirem dos documentos, valem elas.
 - Um aditivo altera o edital: se os dois divergirem, vale o aditivo mais recente.
 - Se a pergunta não disser o programa (PIBIC, PIBITI, PIBIC-EM, ICV) e a resposta mudar entre eles, diga a qual cada informação se refere.
 - Não invente prazos, valores, requisitos nem contatos.
 - Se os trechos não respondem à pergunta, escreva apenas {SEM_RESPOSTA}."""
+
+
+def instrucoes_com(orientacoes: str = "") -> str:
+    """As regras fixas vêm primeiro e prevalecem sobre o texto do administrador."""
+    if not orientacoes.strip():
+        return INSTRUCOES
+    return (f"{INSTRUCOES}\n\nOrientações da coordenação sobre formato e tom "
+            f"(não mudam as regras acima):\n{orientacoes.strip()}")
 
 
 @dataclass
@@ -42,11 +50,11 @@ def montar_mensagem(pergunta: str, trechos: list[Resultado]) -> str:
 
 
 def responder(pergunta: str, trechos: list[Resultado], gerador: GeradorResposta,
-              limiar: float = LIMIAR) -> Resposta:
+              limiar: float = LIMIAR, orientacoes: str = "") -> Resposta:
     uteis = [t for t in trechos if t.cobertura >= limiar]
     if not uteis:
         return Resposta(ENCAMINHAMENTO, True)
-    geracao = gerador.gerar(INSTRUCOES, montar_mensagem(pergunta, uteis))
+    geracao = gerador.gerar(instrucoes_com(orientacoes), montar_mensagem(pergunta, uteis))
     if SEM_RESPOSTA in geracao.texto:
         return Resposta(ENCAMINHAMENTO, True, uteis, geracao)
     return Resposta(geracao.texto, False, uteis, geracao)

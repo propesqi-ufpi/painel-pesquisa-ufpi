@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app import models
+from app.chatbot import orientacoes
 from app.chatbot.busca import buscar
 from app.chatbot.fluxo import montar_fluxo
 from app.chatbot.gerador import GeradorOllama, GeradorResposta
@@ -227,8 +228,10 @@ def perguntar(
     sessao.atualizada_em = datetime.utcnow()
     db.add(models.ChatMensagem(sessao_id=sessao_id, papel="usuario", texto=texto))
     db.commit()
+    vigente = orientacoes.atual(db)
+    fluxo = montar_fluxo(buscador, gerador, orientacoes=vigente.instrucoes if vigente else "")
     return StreamingResponse(
-        _transmitir(montar_fluxo(buscador, gerador), {"pergunta": texto, "historico": historico},
+        _transmitir(fluxo, {"pergunta": texto, "historico": historico},
                     fabrica, sessao_id),
         media_type="text/event-stream",
         headers={"X-Accel-Buffering": "no"},

@@ -13,6 +13,7 @@ const titulos = {
   '/incubadas':            'Empresas Incubadas',
   '/pos-graduacao':        'Pós-Graduação',
   '/laboratorios':         'Laboratórios',
+  '/admin/assistente':     'Assistente',
 }
 
 export default function Header({ onMenuClick }) {

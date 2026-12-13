@@ -11,6 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from app.chatbot import orientacoes  # noqa: E402
 from app.chatbot.busca import buscar  # noqa: E402
 from app.chatbot.gerador import GeradorOllama  # noqa: E402
 from app.chatbot.responder import LIMIAR, responder  # noqa: E402
@@ -21,6 +22,7 @@ def atender(pergunta, args, gerador):
     inicio = time.time()
     with SessionLocal() as db:
         achados = buscar(db, pergunta, args.k)
+        vigente = orientacoes.atual(db)
     if args.trechos or args.so_busca:
         for i, t in enumerate(achados, start=1):
             marca = " " if t.cobertura >= args.limiar else "x"
@@ -28,7 +30,7 @@ def atender(pergunta, args, gerador):
             print(f"       {' '.join(t.texto.split())[:150]}")
     if args.so_busca:
         return
-    r = responder(pergunta, achados, gerador, args.limiar)
+    r = responder(pergunta, achados, gerador, args.limiar, vigente.instrucoes if vigente else "")
     print(f"\n{r.texto}\n")
     if not r.encaminhada:
         for i, t in enumerate(r.fontes, start=1):

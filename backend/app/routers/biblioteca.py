@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app import models
 from app.auth import exigir_admin
-from app.chatbot import biblioteca
+from app.chatbot import biblioteca, orientacoes
 from app.chatbot.armazenamento import get_armazenamento
 from app.dependencies import get_db
 
@@ -42,7 +42,8 @@ def _contar(db: Session, doc) -> int:
 
 def _achar(db: Session, documento_id: int):
     doc = db.get(_D, documento_id)
-    if doc is None:
+    # As informações provisórias não são um arquivo: só mudam pela própria tela.
+    if doc is None or doc.tipo == orientacoes.TIPO:
         raise HTTPException(404, "Documento não encontrado")
     return doc
 
@@ -60,7 +61,7 @@ def _ler_pdf(arquivo: UploadFile) -> bytes:
 def listar(db: Session = Depends(get_db)):
     T = models.DocTrecho
     contagem = dict(db.query(T.documento_id, func.count()).group_by(T.documento_id).all())
-    docs = db.query(_D).order_by(_D.data_publicacao.desc(), _D.titulo).all()
+    docs = db.query(_D).filter(_D.tipo != orientacoes.TIPO).order_by(_D.data_publicacao.desc(), _D.titulo).all()
     return [_saida(d, contagem.get(d.id, 0)) for d in docs]
 
 
@@ -81,7 +82,8 @@ def enviar(
     if db.query(_D).filter_by(sha256=arquivo_info["sha256"]).first():
         raise HTTPException(409, "Este arquivo já está na biblioteca")
     doc = _D(titulo=titulo, tipo=tipo, programa=programa, data_publicacao=data_publicacao,
-             url_oficial=url_oficial, chave=biblioteca.chave_livre(db, armazenamento, arquivo.filename or ""),
+             url_oficial=url_oficial, ativo=False,  # só responde ao público depois de conferido
+             chave=biblioteca.chave_livre(db, armazenamento, arquivo.filename or ""),
              atualizado_por=usuario["sub"], **arquivo_info)
     armazenamento.gravar(doc.chave, dados)
     db.add(doc)
@@ -133,6 +135,14 @@ def reindexar(documento_id: int, db: Session = Depends(get_db), armazenamento=De
     return _saida(doc, trechos)
 
 
+@router.get("/{documento_id}/texto")
+def texto_extraido(documento_id: int, db: Session = Depends(get_db)):
+    """O que a busca enxerga, para conferir antes de ativar."""
+    doc = _achar(db, documento_id)
+    trechos = db.query(models.DocTrecho).filter_by(documento_id=doc.id).order_by(models.DocTrecho.id)
+    return [{"pagina": t.pagina, "texto": t.texto} for t in trechos]
+
+
 @router.get("/{documento_id}/arquivo")
 def baixar(documento_id: int, db: Session = Depends(get_db), armazenamento=Depends(get_armazenamento)):
     doc = _achar(db, documento_id)
@@ -149,3 +159,33 @@ def excluir(documento_id: int, db: Session = Depends(get_db), armazenamento=Depe
     db.delete(doc)
     db.commit()
     armazenamento.apagar(chave)
+
+
+router_orientacoes = APIRouter(prefix="/chatbot/orientacoes", tags=["Biblioteca do chatbot"],
+                               dependencies=[Depends(exigir_admin)])
+
+
+class Orientacoes(BaseModel):
+    # Os limites protegem a janela de contexto do modelo.
+    instrucoes: str = Field("", max_length=2000)
+    informacoes: str = Field("", max_length=8000)
+
+
+def _versao(v) -> dict:
+    return {c: getattr(v, c) for c in ("id", "instrucoes", "informacoes", "atualizado_por", "atualizado_em")}
+
+
+@router_orientacoes.get("")
+def ler_orientacoes(db: Session = Depends(get_db)):
+    O = models.ChatOrientacao
+    versoes = [_versao(v) for v in db.query(O).order_by(O.id.desc()).limit(20)]
+    vigente = versoes[0] if versoes else {"instrucoes": "", "informacoes": ""}
+    return {**vigente, "historico": versoes[1:]}
+
+
+@router_orientacoes.put("")
+def salvar_orientacoes(corpo: Orientacoes, db: Session = Depends(get_db),
+                       usuario: dict = Depends(exigir_admin)):
+    versao = orientacoes.salvar(db, corpo.instrucoes, corpo.informacoes, usuario["sub"])
+    db.commit()
+    return _versao(versao)

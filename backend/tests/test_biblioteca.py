@@ -46,7 +46,7 @@ def test_enviar_indexa_e_guarda_o_arquivo(client, bucket):
     r = enviar(client, pdf("Inscricoes ate maio"))
     assert r.status_code == 201
     doc = r.json()
-    assert (doc["estado"], doc["trechos"], doc["ativo"]) == ("indexado", 1, True)
+    assert (doc["estado"], doc["trechos"], doc["ativo"]) == ("indexado", 1, False)
     assert (bucket / doc["chave"]).exists()
     assert client.get(f"{ROTA}/{doc['id']}/arquivo").content.startswith(b"%PDF")
 

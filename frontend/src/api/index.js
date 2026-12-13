@@ -35,6 +35,8 @@ export const login = (username, password) =>
 export const cadastrar = (username, password) =>
   api.post('/api/auth/cadastro', { username, password }).then(r)
 
+export const quemSou = () => api.get('/api/auth/me').then(r)
+
 // Dashboard
 export const getKPIs = () => api.get('/api/dashboard/kpis').then(r)
 
