@@ -22,6 +22,13 @@ def upgrade() -> None:
         "ALTER TEXT SEARCH CONFIGURATION pt_sem_acento "
         "ALTER MAPPING FOR hword, hword_part, word WITH unaccent, portuguese_stem"
     )
+    # Sem acento, o stemmer não liga "inscrições" a "inscrição": o plural em
+    # -ões vira -ão antes, no índice e na pergunta.
+    op.execute(r"""
+        CREATE FUNCTION chat_normalizar(texto text) RETURNS text
+        LANGUAGE sql IMMUTABLE PARALLEL SAFE
+        AS $$ SELECT regexp_replace(lower(texto), '[õo]es\M', 'ão', 'g') $$
+    """)
     op.create_table(
         "chat_documentos",
         sa.Column("id", sa.Integer, primary_key=True),
@@ -50,9 +57,9 @@ def upgrade() -> None:
         sa.Column("texto", sa.Text, nullable=False),
         # O título entra na busca para "PIBITI" achar o edital certo.
         sa.Column("busca", postgresql.TSVECTOR, sa.Computed(
-            "setweight(to_tsvector('pt_sem_acento'::regconfig, documento), 'A') || "
-            "setweight(to_tsvector('pt_sem_acento'::regconfig, coalesce(secao, '')), 'B') || "
-            "to_tsvector('pt_sem_acento'::regconfig, texto)",
+            "setweight(to_tsvector('pt_sem_acento'::regconfig, chat_normalizar(documento)), 'A') || "
+            "setweight(to_tsvector('pt_sem_acento'::regconfig, chat_normalizar(coalesce(secao, ''))), 'B') || "
+            "to_tsvector('pt_sem_acento'::regconfig, chat_normalizar(texto))",
             persisted=True,
         )),
     )
@@ -63,3 +70,4 @@ def downgrade() -> None:
     op.drop_table("doc_trechos")
     op.drop_table("chat_documentos")
     op.execute("DROP TEXT SEARCH CONFIGURATION pt_sem_acento")
+    op.execute("DROP FUNCTION IF EXISTS chat_normalizar(text)")

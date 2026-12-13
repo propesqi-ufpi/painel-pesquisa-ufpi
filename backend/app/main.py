@@ -2,7 +2,7 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware
-from app.routers import projetos, dashboard, auth, finep, producao, bolsistas, nucleos, grupos, incubadas, pos_graduacao, laboratorios, cargas, biblioteca
+from app.routers import projetos, dashboard, auth, finep, producao, bolsistas, nucleos, grupos, incubadas, pos_graduacao, laboratorios, cargas, biblioteca, chat
 
 app = FastAPI(
     title="Painel de Pesquisa e Inovação",
@@ -44,6 +44,7 @@ app.include_router(pos_graduacao.router)
 app.include_router(laboratorios.router)
 app.include_router(cargas.router)
 app.include_router(biblioteca.router)
+app.include_router(chat.router)
 
 
 @app.api_route("/health", methods=["GET", "HEAD"], tags=["Sistema"])

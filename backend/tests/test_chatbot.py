@@ -42,7 +42,7 @@ def test_programa_citado_exclui_os_outros_editais():
 
 
 def test_palavras_de_conversa_saem_dos_termos():
-    assert termos_da("Até quando iam as inscrições do PIBITI 2026/2027?").split() == ["as", "inscrições", "do", "?"]
+    assert termos_da("Até quando iam as inscrições do PIBITI 2026/2027?").split() == ["as", "inscrições", "do", "?", "cronograma"]
 
 
 def test_dividir_mantem_pagina_e_secao_e_sobrepoe():
@@ -52,3 +52,16 @@ def test_dividir_mantem_pagina_e_secao_e_sobrepoe():
     assert all(t.secao == "3. DOS REQUISITOS" for t in trechos)
     assert all(len(t.texto) <= 900 for t in trechos)
     assert trechos[0].texto.splitlines()[-1] == trechos[1].texto.splitlines()[0]
+
+
+def test_pergunta_de_prazo_reserva_lugar_para_aditivos():
+    from app.chatbot.busca import Resultado, com_aditivos, termos_da
+
+    def r(tipo, data, cobertura, nota):
+        return Resultado(f"{tipo} {data}", tipo, data, "u", 1, None, "t", cobertura, nota)
+
+    edital = [r("edital", "2026-03-01", 1.0, 0.9 - i / 10) for i in range(4)]
+    antigo, novo = r("aditivo", "2026-04-01", 1.0, 0.1), r("aditivo", "2026-04-27", 1.0, 0.1)
+    fraco = r("aditivo", "2026-05-20", 0.5, 0.5)
+    assert com_aditivos([*edital, antigo, novo, fraco], k=4, vagas=2) == [novo, antigo, edital[0], edital[1]]
+    assert termos_da("Qual o prazo do edital?").endswith("cronograma")

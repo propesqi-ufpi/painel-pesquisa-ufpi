@@ -1,7 +1,8 @@
 """Camada de modelo trocável (CHT-05)."""
+import json
 import os
 from dataclasses import dataclass
-from typing import Protocol
+from typing import AsyncIterator, Protocol
 
 import httpx
 
@@ -15,6 +16,9 @@ class Geracao:
 
 class GeradorResposta(Protocol):
     def gerar(self, instrucoes: str, mensagem: str) -> Geracao: ...
+
+    def transmitir(self, instrucoes: str, mensagem: str) -> AsyncIterator[str | Geracao]:
+        """Pedaços do texto à medida que saem; por último, uma Geracao com as contagens."""
 
 
 class GeradorOllama:
@@ -33,20 +37,38 @@ class GeradorOllama:
                 opcoes[nome] = int(valor)
         return opcoes
 
+    def _pedido(self, instrucoes: str, mensagem: str, stream: bool) -> dict:
+        return {
+            "model": self.modelo,
+            "stream": stream,
+            "think": False,
+            "options": self._opcoes(),
+            "keep_alive": "2m",
+            "messages": [
+                {"role": "system", "content": instrucoes},
+                {"role": "user", "content": mensagem},
+            ],
+        }
+
+    async def transmitir(self, instrucoes: str, mensagem: str):
+        # Cancelar a tarefa fecha a conexão, e o Ollama interrompe a geração.
+        async with httpx.AsyncClient(timeout=300) as cliente:
+            pedido = self._pedido(instrucoes, mensagem, stream=True)
+            async with cliente.stream("POST", f"{self.url}/api/chat", json=pedido) as resposta:
+                resposta.raise_for_status()
+                async for linha in resposta.aiter_lines():
+                    if not linha:
+                        continue
+                    dados = json.loads(linha)
+                    if pedaco := dados.get("message", {}).get("content"):
+                        yield pedaco
+                    if dados.get("done"):
+                        yield Geracao("", dados.get("prompt_eval_count", 0), dados.get("eval_count", 0))
+
     def gerar(self, instrucoes: str, mensagem: str) -> Geracao:
         resposta = httpx.post(
             f"{self.url}/api/chat",
-            json={
-                "model": self.modelo,
-                "stream": False,
-                "think": False,
-                "options": self._opcoes(),
-                "keep_alive": "2m",
-                "messages": [
-                    {"role": "system", "content": instrucoes},
-                    {"role": "user", "content": mensagem},
-                ],
-            },
+            json=self._pedido(instrucoes, mensagem, stream=False),
             timeout=300,
         )
         resposta.raise_for_status()

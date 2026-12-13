@@ -27,6 +27,14 @@ _PROGRAMAS = {
 }
 
 
+def sem_programas(texto: str) -> str:
+    return re.sub(r"\b(pibic[\s-]*em|pibic([\s-]*af)?|pibiti|icv|itv)\b|ensino m[eé]dio", " ", texto, flags=re.I)
+
+
+def cita_programa(texto: str) -> bool:
+    return any(re.search(padrao, texto, re.I) for padrao in _PROGRAMAS.values())
+
+
 def programas_fora(pergunta: str) -> list[str]:
     """Programas cujos editais não interessam, quando a pergunta nomeia algum."""
     citados = {p for p, padrao in _PROGRAMAS.items() if re.search(padrao, pergunta, re.I)}
@@ -36,16 +44,22 @@ def programas_fora(pergunta: str) -> list[str]:
 # Palavras de conversa, siglas de programa (já usadas no filtro) e anos não
 # aparecem no texto das normas e derrubariam a cobertura.
 _RUIDO = re.compile(
-    r"\b(quando|até|ate|iam|vai|vão|qual|quais|quanto|quanta|quem|como|onde|posso|"
+    r"\b(quando|até|ate|iam|vai|vão|qual|quais|quanto|quanta|quem|como|onde|posso|sai|saem|"
     r"pode|podem|faço|faco|fazer|preciso|devo|sobre|hoje|ainda|"
     r"pibic[\s-]*em|pibic([\s-]*af)?|pibiti|icv|itv|20\d\d([/-]20\d\d)?)\b",
     re.I,
 )
 
 
+# Perguntas de data: os prazos, e as mudanças deles nos aditivos, ficam no cronograma.
+_PRAZO = re.compile(r"\b(quando|prazos?|at[eé] que dia|data)\b", re.I)
+
+
 def termos_da(pergunta: str) -> str:
     limpa = _RUIDO.sub(" ", pergunta)
-    return limpa if re.search(r"\w{2}", limpa) else pergunta
+    if not re.search(r"\w{2}", limpa):
+        limpa = pergunta
+    return f"{limpa} cronograma" if _PRAZO.search(pergunta) else limpa
 
 
 # Cada termo da pergunta pesa pelo IDF: "PIBITI" ou "afastamento" valem mais
@@ -54,7 +68,7 @@ def termos_da(pergunta: str) -> str:
 _SQL = text("""
 SELECT * FROM (
 WITH termos AS (
-    SELECT unnest(tsvector_to_array(to_tsvector('pt_sem_acento', :pergunta))) AS termo
+    SELECT unnest(tsvector_to_array(to_tsvector('pt_sem_acento', chat_normalizar(:pergunta)))) AS termo
 ),
 pesos AS (
     SELECT t.termo,
@@ -79,12 +93,25 @@ WHERE d.busca @@ c.q AND doc.ativo
   AND (doc.programa IS NULL OR doc.programa <> ALL(:fora))
 ) r
 ORDER BY cobertura + nota DESC
-LIMIT :k
+LIMIT 200
 """)
 
 
+def com_aditivos(achados: list[Resultado], k: int, vagas: int = 3) -> list[Resultado]:
+    """Reserva lugar para os aditivos que mais respondem, do mais novo ao mais antigo.
+
+    São curtos e perdem na nota para o edital, mas é neles que o prazo muda.
+    """
+    aditivos = sorted(
+        (a for a in achados if a.tipo == "aditivo"),
+        key=lambda a: (round(a.cobertura, 2), a.data or "", a.nota), reverse=True,
+    )[:min(vagas, k)]
+    resto = [a for a in achados if a not in aditivos]
+    return aditivos + resto[:k - len(aditivos)]
+
+
 def buscar(db: Session, pergunta: str, k: int = 6) -> list[Resultado]:
-    linhas = db.execute(
-        _SQL, {"pergunta": termos_da(pergunta), "k": k, "fora": programas_fora(pergunta)}
-    ).mappings()
-    return [Resultado(**linha) for linha in linhas]
+    achados = [Resultado(**linha) for linha in db.execute(
+        _SQL, {"pergunta": termos_da(pergunta), "fora": programas_fora(pergunta)}
+    ).mappings()]
+    return com_aditivos(achados, k) if _PRAZO.search(pergunta) else achados[:k]

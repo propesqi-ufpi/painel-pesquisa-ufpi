@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, Column, ForeignKey, Integer, String, Text, Date, DateTime, Float, JSON
+from sqlalchemy import Boolean, JSON, Column, ForeignKey, Integer, String, Text, Date, DateTime, Float, JSON
 from app.database import Base
 
 class ProjetoPDI(Base):
@@ -201,3 +201,29 @@ class DocTrecho(Base):
     pagina = Column(Integer, nullable=False)
     secao = Column(String(300), nullable=True)
     texto = Column(Text, nullable=False)
+
+
+class ChatSessao(Base):
+    """Conversa anônima: o UUID fica no navegador de quem perguntou. Sem IP nem identificação."""
+    __tablename__ = "chat_sessoes"
+
+    id = Column(String(36), primary_key=True)
+    titulo = Column(String(80), nullable=True)
+    criada_em = Column(DateTime, nullable=False, default=datetime.utcnow)
+    atualizada_em = Column(DateTime, nullable=False, default=datetime.utcnow, index=True)
+
+
+class ChatMensagem(Base):
+    __tablename__ = "chat_mensagens"
+
+    id = Column(Integer, primary_key=True)
+    sessao_id = Column(String(36), ForeignKey("chat_sessoes.id", ondelete="CASCADE"), nullable=False, index=True)
+    papel = Column(String(10), nullable=False)          # usuario | assistente
+    texto = Column(Text, nullable=False)
+    consulta = Column(Text, nullable=True)              # o que foi de fato buscado
+    fontes = Column(JSON, nullable=True)
+    encaminhada = Column(Boolean, nullable=False, default=False)
+    avaliacao = Column(Integer, nullable=True)          # 1 | -1
+    tokens_entrada = Column(Integer, nullable=True)
+    tokens_saida = Column(Integer, nullable=True)
+    criada_em = Column(DateTime, nullable=False, default=datetime.utcnow)
