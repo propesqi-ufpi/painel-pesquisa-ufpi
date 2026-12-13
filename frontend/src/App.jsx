@@ -13,6 +13,7 @@ import EmpresasIncubadas from './pages/EmpresasIncubadas'
 import PosGraduacao from './pages/PosGraduacao'
 import Laboratorios from './pages/Laboratorios'
 import Cadastro from './pages/Cadastro'
+import Assistente from './pages/Assistente'
 
 function RotaProtegida({ children }) {
   const { token } = useAuth()
@@ -24,6 +25,8 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<Login />} />
+        {/* Público: quem pergunta não precisa de conta (CHT-21). */}
+        <Route path="/assistente" element={<Assistente />} />
         {/* Só quem está logado chega ao formulário; a API ainda exige admin. */}
         <Route
           path="/cadastro"
