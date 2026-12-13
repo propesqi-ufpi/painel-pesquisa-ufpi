@@ -22,6 +22,8 @@ const json = (metodo, corpo) => ({
 export const criarSessao = () => chamar('/sessoes', { method: 'POST' }).then((r) => r.json())
 export const lerSessao = (id) => chamar(`/sessoes/${id}`).then((r) => r.json())
 export const apagarSessao = (id) => chamar(`/sessoes/${id}`, { method: 'DELETE' })
+export const renomearSessao = (id, titulo) =>
+  chamar(`/sessoes/${id}`, json('PATCH', { titulo })).then((r) => r.json())
 export const avaliar = (id, mensagem, nota) =>
   chamar(`/sessoes/${id}/mensagens/${mensagem}/avaliacao`, json('PUT', { nota }))
 

@@ -30,7 +30,7 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<Login />} />
         {/* Público: quem pergunta não precisa de conta (CHT-21). */}
-        <Route path="/assistente" element={<Suspense fallback={null}><Assistente /></Suspense>} />
+        <Route path="/assistente/:id?" element={<Suspense fallback={null}><Assistente /></Suspense>} />
         {/* Só quem está logado chega ao formulário; a API ainda exige admin. */}
         <Route
           path="/cadastro"

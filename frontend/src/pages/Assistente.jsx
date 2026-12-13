@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
-import { Loader2, Menu, Plus, SendHorizontal, Square, Trash2, X } from 'lucide-react'
+import { Fragment, useEffect, useRef, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { Menu, Plus, SendHorizontal, Square, X } from 'lucide-react'
+import ItemConversa from '../components/chat/ItemConversa'
 import Mensagem from '../components/chat/Mensagem'
 import { Brasao } from '../components/Marca'
 import SeletorTema from '../components/SeletorTema'
@@ -26,6 +28,22 @@ export default function Assistente() {
   const fim = useRef(null)
   const respondendo = parcial !== null
 
+  const { id: idDoEndereco } = useParams()
+  const navegar = useNavigate()
+
+  // O endereço manda em qual conversa está aberta…
+  useEffect(() => {
+    if (!idDoEndereco) return loja.sairDaSessao()
+    loja.abrir(idDoEndereco).then((existe) => existe || navegar('/assistente', { replace: true }))
+  }, [idDoEndereco, navegar])
+
+  // …e a conversa nova ganha endereço assim que o servidor lhe dá um id.
+  useEffect(() => {
+    if (conversa.id && conversa.id !== idDoEndereco) navegar(`/assistente/${conversa.id}`, { replace: true })
+    // Só quando o id muda: trocar de endereço é tratado acima.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversa.id])
+
   useEffect(() => {
     fim.current?.scrollIntoView?.({ block: 'end' })
   }, [atual, mensagens, parcial])
@@ -33,11 +51,18 @@ export default function Assistente() {
   function nova() {
     loja.nova()
     setGaveta(false)
+    navegar('/assistente')
   }
 
   function abrir(id) {
     setGaveta(false)
-    loja.abrir(id)
+    navegar(`/assistente/${id}`)
+  }
+
+  async function apagar(id) {
+    const eraAtual = id === conversa.id
+    await loja.apagar(id)
+    if (eraAtual && loja.abertaSemSessao()) navegar('/assistente', { replace: true })
   }
 
   return (
@@ -73,36 +98,17 @@ export default function Assistente() {
             <Plus className="w-4 h-4" aria-hidden="true" /> Nova conversa
           </button>
           <ul className="space-y-1">
-            {lista.map((c) => {
-              const estado = Object.values(conversas).find((x) => x.id === c.id)
-              const ativa = conversa.id === c.id
-              return (
-                <li key={c.id} className={`flex items-center rounded-lg ${ativa ? 'bg-azul-suave' : ''}`}>
-                  <button
-                    type="button"
-                    aria-current={ativa ? 'page' : undefined}
-                    onClick={() => abrir(c.id)}
-                    className="flex-1 min-w-0 truncate text-left text-sm px-2.5 py-2"
-                  >
-                    {c.titulo}
-                  </button>
-                  {estado && estado.parcial !== null && (
-                    <span role="status" className="shrink-0" title="Respondendo">
-                      <Loader2 className="w-4 h-4 animate-spin text-texto-suave" aria-hidden="true" />
-                      <span className="sr-only">Respondendo: {c.titulo}</span>
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    aria-label={`Apagar conversa: ${c.titulo}`}
-                    onClick={() => loja.apagar(c.id)}
-                    className="p-2 text-texto-suave hover:text-perigo"
-                  >
-                    <Trash2 className="w-4 h-4" aria-hidden="true" />
-                  </button>
-                </li>
-              )
-            })}
+            {lista.map((c) => (
+              <ItemConversa
+                key={c.id}
+                titulo={c.titulo}
+                ativa={conversa.id === c.id}
+                respondendo={Object.values(conversas).some((x) => x.id === c.id && x.parcial !== null)}
+                aoAbrir={() => abrir(c.id)}
+                aoRenomear={(titulo) => loja.renomear(c.id, titulo)}
+                aoApagar={() => apagar(c.id)}
+              />
+            ))}
           </ul>
           <p className="mt-auto text-xs text-texto-suave">
             As conversas ficam ligadas a este navegador, sem identificar você. Não escreva CPF,
@@ -135,9 +141,30 @@ export default function Assistente() {
                 </div>
               )}
               <ol className="flex flex-col gap-3" aria-live="polite" aria-busy={respondendo}>
-                {mensagens.map((m, i) => (
-                  <Mensagem key={m.id ?? `p${i}`} mensagem={m} aoAvaliar={loja.avaliar} />
-                ))}
+                {mensagens.map((m, i) => {
+                  const ultima = i === mensagens.length - 1
+                  const semResposta =
+                    m.papel === 'usuario' && mensagens[i + 1]?.papel !== 'assistente' && !(ultima && respondendo)
+                  return (
+                    <Fragment key={m.id ?? `p${i}`}>
+                      <Mensagem mensagem={m} aoAvaliar={loja.avaliar} />
+                      {semResposta && (
+                        <li className="self-end text-xs text-texto-suave">
+                          Pergunta sem resposta: interrompida ou com falha.
+                          {ultima && (
+                            <button
+                              type="button"
+                              onClick={() => loja.enviar(m.texto)}
+                              className="ml-2 font-semibold text-azul underline underline-offset-2"
+                            >
+                              Tentar de novo
+                            </button>
+                          )}
+                        </li>
+                      )}
+                    </Fragment>
+                  )
+                })}
                 {respondendo && (
                   <Mensagem
                     emFluxo

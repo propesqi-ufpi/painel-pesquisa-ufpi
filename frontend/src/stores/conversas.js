@@ -68,12 +68,23 @@ export function nova() {
   publicar({ atual: `nova:${++contador}` })
 }
 
+export const abertaSemSessao = () => !ler(estado.atual).id
+
+/** Endereço sem id: se a conversa aberta já é uma sessão, começa uma nova. */
+export function sairDaSessao() {
+  if (ler(estado.atual).id) nova()
+}
+
 export const escrever = (chave, rascunho) => mudar(chave, { rascunho })
 
+/** Devolve false se a conversa não existe mais. */
 export async function abrir(id) {
+  // Já na tela (é o caso da conversa que acabou de ganhar endereço): não recarrega.
+  const aberta = ler(estado.atual)
+  if (aberta.id === id && aberta.mensagens.length) return true
   const chave = Object.keys(estado.conversas).find((c) => estado.conversas[c].id === id) ?? id
   publicar({ atual: chave })
-  if (emAndamento.has(chave)) return
+  if (emAndamento.has(chave)) return true
   mudar(chave, { id, erro: '' })
   const antes = ler(chave).mensagens
   try {
@@ -81,9 +92,20 @@ export async function abrir(id) {
     // Uma pergunta enviada enquanto o histórico chegava não pode ser apagada por ele.
     if (ler(chave).mensagens === antes) mudar(chave, { mensagens })
   } catch (e) {
-    if (e.status === 404) gravarLista(estado.lista.filter((x) => x.id !== id))
+    if (e.status === 404) {
+      gravarLista(estado.lista.filter((x) => x.id !== id))
+      const resto = { ...estado.conversas }
+      delete resto[chave]
+      publicar({ conversas: resto })
+      if (estado.atual === chave) {
+        nova()
+        mudar(estado.atual, { erro: e.message })
+      }
+      return false
+    }
     mudar(chave, { erro: e.message })
   }
+  return true
 }
 
 export function interromper(chave) {
@@ -104,6 +126,17 @@ export async function apagar(id) {
   if (ler(estado.atual).id === id) nova()
 }
 
+function semResposta(mensagens, pergunta) {
+  const ultima = mensagens.at(-1)
+  return ultima?.papel === 'usuario' && ultima.texto === pergunta
+}
+
+/** A conversa com atividade mais recente vai para o topo da lista. */
+function subir(id, pergunta) {
+  const item = estado.lista.find((x) => x.id === id) ?? { id, titulo: pergunta.slice(0, 80) }
+  gravarLista([item, ...estado.lista.filter((x) => x.id !== id)])
+}
+
 export async function enviar(pergunta) {
   const chave = estado.atual
   pergunta = pergunta.trim()
@@ -116,7 +149,10 @@ export async function enviar(pergunta) {
     parcial: '',
     etapa: null,
     fontes: [],
-    mensagens: [...c.mensagens, { papel: 'usuario', texto: pergunta }],
+    // Nova tentativa da pergunta sem resposta: ela já está na tela.
+    mensagens: semResposta(c.mensagens, pergunta)
+      ? c.mensagens
+      : [...c.mensagens, { papel: 'usuario', texto: pergunta }],
   }))
   // Interrompida ou apagada: nada do que ainda chegar vale.
   const vigente = () => emAndamento.get(chave) === meu
@@ -133,10 +169,10 @@ export async function enviar(pergunta) {
     let { id } = ler(chave)
     if (!id) {
       id = (await chat.criarSessao()).id
-      if (!vigente()) return
+      if (!vigente()) return void chat.apagarSessao(id).catch(() => {}) // não deixa sessão vazia
       mudar(chave, { id })
-      gravarLista([{ id, titulo: pergunta.slice(0, 80) }, ...estado.lista])
     }
+    subir(id, pergunta)
     const final = await chat.perguntar(id, pergunta, {
       signal: meu.signal,
       aoEtapa: (etapa) => vigente() && mudar(chave, { etapa }),
@@ -167,6 +203,17 @@ export async function avaliar(mensagem, nota) {
     }))
   } catch (e) {
     mudar(chave, { erro: e.message })
+  }
+}
+
+export async function renomear(id, titulo) {
+  titulo = titulo.trim().slice(0, 80)
+  if (!titulo) return
+  try {
+    await chat.renomearSessao(id, titulo)
+    gravarLista(estado.lista.map((x) => (x.id === id ? { ...x, titulo } : x)))
+  } catch (e) {
+    mudar(estado.atual, { erro: e.message })
   }
 }
 

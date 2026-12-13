@@ -1,7 +1,20 @@
 """Conversa com o assistente (CHT-18 e CHT-19). Rotas públicas e anônimas.
 
-O id da sessão é um UUID aleatório que só o navegador de quem perguntou conhece;
-não há listagem de sessões.
+O id da sessão é um UUID aleatório e não há listagem de sessões. O id é o acesso:
+quem recebe o endereço /assistente/{id} lê e altera a conversa.
+
+Rotas, sob /chat (422 quando o corpo ou o campo é inválido):
+
+    POST   /sessoes                        cria; 201 {id}; 503 desligado
+    GET    /sessoes/{id}                   {id, titulo, mensagens}; 404
+    PATCH  /sessoes/{id}                   {titulo}; 200 {id, titulo}; 404
+    DELETE /sessoes/{id}                   204; 404
+    POST   /sessoes/{id}/mensagens         {texto}; fluxo abaixo; 404, 503 desligado
+    PUT    .../mensagens/{n}/avaliacao     {nota: -1|0|1}; 204; 404
+
+Mensagem: {id, papel, texto, fontes, encaminhada, avaliacao}, com as fontes como
+dado, fora do texto. Pergunta sem resposta em seguida foi interrompida ou falhou;
+reenviar o mesmo texto, sendo ela a última, responde sem duplicá-la.
 
 Resposta a POST /chat/sessoes/{id}/mensagens (text/event-stream). Cada evento é
 `data: {"type": ..., "content": ...}`; o cliente ignora tipos que não conhece.
@@ -70,6 +83,10 @@ class Pergunta(BaseModel):
     texto: str = Field(min_length=1, max_length=1000)
 
 
+class Titulo(BaseModel):
+    titulo: str = Field(min_length=1, max_length=80)
+
+
 class Avaliacao(BaseModel):
     nota: int = Field(ge=-1, le=1)
 
@@ -131,6 +148,16 @@ def ler(sessao_id: str, db: Session = Depends(get_db)):
     sessao = _sessao(db, sessao_id)
     return {"id": sessao.id, "titulo": sessao.titulo,
             "mensagens": [_saida(m) for m in _mensagens(db, sessao_id)]}
+
+
+@router.patch("/sessoes/{sessao_id}")
+def renomear(sessao_id: str, corpo: Titulo, db: Session = Depends(get_db)):
+    sessao = _sessao(db, sessao_id)
+    if not (titulo := corpo.titulo.strip()):
+        raise HTTPException(status_code=422, detail="Escreva um título")
+    sessao.titulo = titulo  # não conta como atividade: atualizada_em fica
+    db.commit()
+    return {"id": sessao.id, "titulo": titulo}
 
 
 @router.delete("/sessoes/{sessao_id}", status_code=204)
@@ -237,10 +264,14 @@ def perguntar(
     if not texto:
         raise HTTPException(status_code=422, detail="Escreva uma pergunta")
     sessao = _sessao(db, sessao_id)
-    historico = _historico(_mensagens(db, sessao_id), int(os.getenv("CHAT_TROCAS") or 3))
+    mensagens = _mensagens(db, sessao_id)
+    historico = _historico(mensagens, int(os.getenv("CHAT_TROCAS") or 3))
+    # Nova tentativa da pergunta que ficou sem resposta: não grava outra vez.
+    repetida = bool(mensagens) and mensagens[-1].papel == "usuario" and mensagens[-1].texto == texto
     sessao.titulo = sessao.titulo or texto[:80]
     sessao.atualizada_em = datetime.utcnow()
-    db.add(models.ChatMensagem(sessao_id=sessao_id, papel="usuario", texto=texto))
+    if not repetida:
+        db.add(models.ChatMensagem(sessao_id=sessao_id, papel="usuario", texto=texto))
     db.commit()
     vigente = orientacoes.atual(db)
     fluxo = montar_fluxo(buscador, gerador, orientacoes=vigente.instrucoes if vigente else "",

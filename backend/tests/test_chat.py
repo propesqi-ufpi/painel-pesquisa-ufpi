@@ -110,6 +110,27 @@ def test_erro_interno_nao_vaza(client, assistente):
     assert [m["papel"] for m in client.get(f"/chat/sessoes/{sessao}").json()["mensagens"]] == ["usuario"]
 
 
+def test_nova_tentativa_nao_duplica_a_pergunta(client, assistente):
+    sessao = nova(client)
+    assistente["gerador"] = Falso("Começo", erro=True)
+    perguntar(client, sessao, "Qual o valor da bolsa?")
+    assistente["gerador"] = Falso("R$ 700 [1].")
+    perguntar(client, sessao, "Qual o valor da bolsa?")
+    mensagens = client.get(f"/chat/sessoes/{sessao}").json()["mensagens"]
+    assert [m["papel"] for m in mensagens] == ["usuario", "assistente"]
+
+
+def test_renomear(client, assistente):
+    sessao = nova(client)
+    r = client.patch(f"/chat/sessoes/{sessao}", json={"titulo": "  Bolsas  "})
+    assert r.json() == {"id": sessao, "titulo": "Bolsas"}
+    perguntar(client, sessao, "Qual o valor da bolsa?")
+    assert client.get(f"/chat/sessoes/{sessao}").json()["titulo"] == "Bolsas"
+    for ruim in ("   ", "", "x" * 81):
+        assert client.patch(f"/chat/sessoes/{sessao}", json={"titulo": ruim}).status_code == 422
+    assert client.patch("/chat/sessoes/nao-existe", json={"titulo": "a"}).status_code == 404
+
+
 def test_avaliar_e_apagar(client, assistente):
     sessao = nova(client)
     mensagem = perguntar(client, sessao, "Qual o prazo?")[-1]["content"]["id"]
