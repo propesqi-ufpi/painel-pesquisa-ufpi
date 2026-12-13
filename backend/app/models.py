@@ -1,4 +1,6 @@
-from sqlalchemy import Column, Integer, String, Text, Date, DateTime, Float, JSON
+from datetime import datetime
+
+from sqlalchemy import Boolean, Column, ForeignKey, Integer, String, Text, Date, DateTime, Float, JSON
 from app.database import Base
 
 class ProjetoPDI(Base):
@@ -166,3 +168,36 @@ class Carga(Base):
     autor = Column(String, nullable=True)
     arquivos = Column(Text, nullable=True)  # nomes separados por vírgula
     relatorio = Column(JSON, nullable=True)  # qualidade da carga (DAD-05), ver app/qualidade.py
+
+
+class ChatDocumento(Base):
+    """Documento da biblioteca do chatbot. O arquivo fica no armazenamento."""
+    __tablename__ = "chat_documentos"
+
+    id = Column(Integer, primary_key=True)
+    titulo = Column(String(300), nullable=False)
+    tipo = Column(String(20), nullable=False)          # edital | aditivo | resolucao | outro
+    programa = Column(String(20), nullable=True)       # pibic | pibiti | pibic-em | None
+    data_publicacao = Column(Date, nullable=True)
+    url_oficial = Column(Text, nullable=True)
+    ativo = Column(Boolean, nullable=False, default=True)
+    chave = Column(String(300), nullable=False, unique=True)   # nome no armazenamento
+    sha256 = Column(String(64), nullable=False)
+    tamanho = Column(Integer, nullable=False)
+    # Texto de OCR ou corrigido à mão, com \f entre páginas. Vazio: usa o do PDF.
+    texto_revisado = Column(Text, nullable=True)
+    estado = Column(String(12), nullable=False, default="pendente")  # indexado | sem_texto | erro
+    atualizado_por = Column(String(80), nullable=True)
+    atualizado_em = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class DocTrecho(Base):
+    """Trecho pesquisável. A coluna `busca` (tsvector) existe só no PostgreSQL."""
+    __tablename__ = "doc_trechos"
+
+    id = Column(Integer, primary_key=True)
+    documento_id = Column(Integer, ForeignKey("chat_documentos.id", ondelete="CASCADE"), nullable=False, index=True)
+    documento = Column(String(300), nullable=False)    # título, entra na busca
+    pagina = Column(Integer, nullable=False)
+    secao = Column(String(300), nullable=True)
+    texto = Column(Text, nullable=False)

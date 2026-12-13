@@ -1,0 +1,109 @@
+# Base de conhecimento da v1 (CHT-01). Origem: https://ufpi.br/documentos-propesqi
+# Pendente: o coordenador confirmar se a lista está completa e qual é o "regimento".
+coletado_em: 2026-12-07
+documentos:
+  - id: res-cepex-355-2022
+    titulo: "Resolução CEPEX/UFPI nº 355/2022 — Bolsas no âmbito da PROPESQI"
+    tipo: resolucao
+    data: 2022-09-16
+    url: "https://ufpi.br/arquivos_download/arquivos/PROPESQ/Res._355-2022_RatificaResolu%C3%A7%C3%A3o_345-2022.pdf"
+  - id: res-cepex-665-2024
+    titulo: "Resolução CEPEX/UFPI nº 665/2024 — Política Institucional de Iniciação Científica"
+    tipo: resolucao
+    data: 2024-05-20
+    url: "https://ufpi.br/arquivos_download/arquivos/PROPESQ/Res_CEPEX_665_-_2024_-_Ad_referendum_-_Pol%C3%ADtica_Institucional_Inicia%C3%A7%C3%A3o_Cient%C3%ADfica_1.pdf"
+  - id: res-cepex-898-2025
+    titulo: "Resolução CEPEX/UFPI nº 898/2025 — Projetos de pesquisa e desenvolvimento tecnológico"
+    tipo: resolucao
+    data: 2025-10-10
+    url: "https://ufpi.br/images/PROPESQI/Res%20CEPEX%20898%20-%202025%20-%20Regulamenta%20Projetos%20de%20Pesquisa%20Cientifica%20e%20Desenvolvimento%20Tecnologico%20na%20UFPI.pdf"
+  - id: edital-pibic-2026
+    titulo: "Edital PIBIC, PIBIC-Af e ICV 2026/2027"
+    tipo: edital
+    data: 2026-03-09
+    url: "https://ufpi.br/images/PROPESQI/Editais/Edital_PIBIC_2026-2027_assinado_assinado.pdf"
+  - id: aditivo-1-pibic-2026
+    titulo: "Aditivo nº 1 ao Edital PIBIC, PIBIC-Af e ICV 2026/2027"
+    tipo: aditivo
+    data: 2026-04-06
+    url: "https://ufpi.br/images/PROPESQI/Editais/2026-04-06_PIBIC_Aditivo_01_5D_29_assinado_assinado.pdf"
+  - id: aditivo-2-pibic-2026
+    titulo: "Aditivo nº 2 ao Edital PIBIC, PIBIC-Af e ICV 2026/2027"
+    tipo: aditivo
+    data: 2026-04-10
+    url: "https://ufpi.br/images/PROPESQI/Aditivos/2026-04-10_Aditivo_2_PIBIC-ICV_assinado_assinado.pdf"
+  - id: aditivo-3-pibic-2026
+    titulo: "Aditivo nº 3 ao Edital PIBIC, PIBIC-Af e ICV 2026/2027"
+    tipo: aditivo
+    data: 2026-04-27
+    url: "https://ufpi.br/images/PROPESQI/Aditivos/2026-04-27_Aditivo_3_PIBIC-ICV_assinado_assinado.pdf"
+  - id: aditivo-4-pibic-2026
+    titulo: "Aditivo nº 4 ao Edital PIBIC, PIBIC-Af e ICV 2026/2027"
+    tipo: aditivo
+    data: null
+    url: "https://ufpi.br/images/PROPESQI/Aditivo_04_5Bedital_PIBIC_e_ICV_-_2026-20275D_assinado_assinado.pdf"
+  - id: aditivo-5-pibic-2026
+    titulo: "Aditivo nº 5 ao Edital PIBIC, PIBIC-Af e ICV 2026/2027"
+    tipo: aditivo
+    data: 2026-06-03
+    url: "https://ufpi.br/images/PROPESQI/Aditivos/2026-06-03_Aditivo%2005%20edital%20PIBIC%20e%20ICV%20-%202026-2027_assinado.pdf"
+  - id: edital-pibiti-2026
+    titulo: "Edital PIBITI e ITV 2026/2027"
+    tipo: edital
+    data: 2026-03-09
+    url: "https://ufpi.br/images/PROPESQI/Editais/Edital_PIBITI_2026-2027_assinado_assinado.pdf"
+  - id: aditivo-1-pibiti-2026
+    titulo: "Aditivo nº 1 ao Edital PIBITI e ITV 2026/2027"
+    tipo: aditivo
+    data: 2026-04-06
+    url: "https://ufpi.br/images/PROPESQI/Editais/2026-04-06_PIBITI_Aditivo_01_5D_29_assinado_assinado.pdf"
+  - id: aditivo-2-pibiti-2026
+    titulo: "Aditivo nº 2 ao Edital PIBITI e ITV 2026/2027"
+    tipo: aditivo
+    data: 2026-04-10
+    url: "https://ufpi.br/images/PROPESQI/Aditivos/2026-04-10_Aditivo_2_PIBITI-ITV_assinado_assinado.pdf"
+  - id: aditivo-3-pibiti-2026
+    titulo: "Aditivo nº 3 ao Edital PIBITI e ITV 2026/2027"
+    tipo: aditivo
+    data: 2026-04-27
+    url: "https://ufpi.br/images/PROPESQI/Aditivos/2026-04-27_Aditivo_3_PIBITI-ITV_assinado_assinado.pdf"
+  - id: aditivo-4-pibiti-2026
+    titulo: "Aditivo nº 4 ao Edital PIBITI e ITV 2026/2027"
+    tipo: aditivo
+    data: null
+    url: "https://ufpi.br/images/PROPESQI/Aditivo_04_5Bedital_PIBITI_e_ITV_-_2026-20275D_assinado_assinado.pdf"
+  - id: aditivo-5-pibiti-2026
+    titulo: "Aditivo nº 5 ao Edital PIBITI e ITV 2026/2027"
+    tipo: aditivo
+    data: 2026-06-03
+    url: "https://ufpi.br/images/PROPESQI/Aditivos/2026-06-03_Aditivo%2005%20edital%20PIBITI%20e%20ITV%20-%202026-2027_assinado.pdf"
+  - id: edital-pibic-em-2026
+    titulo: "Edital PIBIC-EM 2026/2027"
+    tipo: edital
+    data: 2026-03-09
+    url: "https://ufpi.br/images/PROPESQI/Editais/Edital_PIBIC-EM_2026-2027_29_assinado_assinado.pdf"
+  - id: aditivo-1-pibic-em-2026
+    titulo: "Aditivo nº 1 ao Edital PIBIC-EM 2026/2027"
+    tipo: aditivo
+    data: 2026-04-06
+    url: "https://ufpi.br/images/PROPESQI/Editais/2026-04-06_PIBIC-EM_Aditivo_01_5D_29_assinado_assinado.pdf"
+  - id: aditivo-2-pibic-em-2026
+    titulo: "Aditivo nº 2 ao Edital PIBIC-EM 2026/2027"
+    tipo: aditivo
+    data: 2026-04-10
+    url: "https://ufpi.br/images/PROPESQI/Aditivos/2026-04-10_Aditivo_2_PIBIC-EM_assinado_assinado.pdf"
+  - id: aditivo-3-pibic-em-2026
+    titulo: "Aditivo nº 3 ao Edital PIBIC-EM 2026/2027"
+    tipo: aditivo
+    data: 2026-04-27
+    url: "https://ufpi.br/images/PROPESQI/Aditivos/2026-04-27_Aditivo_3_PIBIC-EM_assinado_assinado.pdf"
+  - id: aditivo-4-pibic-em-2026
+    titulo: "Aditivo nº 4 ao Edital PIBIC-EM 2026/2027"
+    tipo: aditivo
+    data: null
+    url: "https://ufpi.br/images/PROPESQI/Aditivo_04_5Bedital_PIBIC-EM_-_2026-20275D_assinado_assinado.pdf"
+  - id: aditivo-5-pibic-em-2026
+    titulo: "Aditivo nº 5 ao Edital PIBIC-EM 2026/2027"
+    tipo: aditivo
+    data: 2026-06-03
+    url: "https://ufpi.br/images/PROPESQI/Aditivos/2026-06-03_Aditivo%2005%20edital%20PIBIC-EM%20-%202026-2027_assinado.pdf"

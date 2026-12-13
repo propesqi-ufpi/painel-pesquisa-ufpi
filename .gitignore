@@ -39,3 +39,5 @@ Thumbs.db
 
 # Relatórios de cobertura gerados pelo Vitest
 frontend/coverage/
+chatbot/docs/pdf/
+chatbot/armazenamento/
