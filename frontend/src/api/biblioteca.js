@@ -20,6 +20,9 @@ export const excluirDocumento = (id) => api.delete(`${DOCS}/${id}`)
 export const lerOrientacoes = () => api.get('/api/chatbot/orientacoes').then(r)
 export const salvarOrientacoes = (corpo) => api.put('/api/chatbot/orientacoes', corpo).then(r)
 
+export const lerInterruptor = () => api.get('/api/chatbot/interruptor').then(r)
+export const alterarInterruptor = (mudancas) => api.patch('/api/chatbot/interruptor', mudancas).then(r)
+
 export const mensagemDeErro = (e) => {
   const detalhe = e.response?.data?.detail
   return typeof detalhe === 'string' ? detalhe : 'Não foi possível concluir. Confira os campos.'

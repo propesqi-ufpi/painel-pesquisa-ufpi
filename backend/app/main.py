@@ -45,6 +45,7 @@ app.include_router(laboratorios.router)
 app.include_router(cargas.router)
 app.include_router(biblioteca.router)
 app.include_router(biblioteca.router_orientacoes)
+app.include_router(biblioteca.router_interruptor)
 app.include_router(chat.router)
 
 

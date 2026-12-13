@@ -229,6 +229,26 @@ class ChatMensagem(Base):
     criada_em = Column(DateTime, nullable=False, default=datetime.utcnow)
 
 
+class ChatConfiguracao(Base):
+    """Versões do liga e desliga do assistente; vale a mais recente."""
+    __tablename__ = "chat_configuracao"
+
+    id = Column(Integer, primary_key=True)
+    ligado = Column(Boolean, nullable=False, default=False)
+    mensagem = Column(Text, nullable=False)                 # exibida quando indisponível
+    teto_diario = Column(Integer, nullable=False, default=0)  # 0: sem teto
+    atualizado_por = Column(String(80), nullable=True)
+    atualizado_em = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
+class ChatUso(Base):
+    """Perguntas por dia. À parte das conversas: apagar uma não devolve o teto."""
+    __tablename__ = "chat_uso"
+
+    dia = Column(Date, primary_key=True)
+    perguntas = Column(Integer, nullable=False, default=0)
+
+
 class ChatOrientacao(Base):
     """Versões do texto de orientação do assistente; vale a mais recente."""
     __tablename__ = "chat_orientacoes"

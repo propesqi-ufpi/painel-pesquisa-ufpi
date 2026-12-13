@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app import models
 from app.auth import exigir_admin
-from app.chatbot import biblioteca, orientacoes
+from app.chatbot import biblioteca, interruptor, orientacoes
 from app.chatbot.armazenamento import get_armazenamento
 from app.dependencies import get_db
 
@@ -189,3 +189,38 @@ def salvar_orientacoes(corpo: Orientacoes, db: Session = Depends(get_db),
     versao = orientacoes.salvar(db, corpo.instrucoes, corpo.informacoes, usuario["sub"])
     db.commit()
     return _versao(versao)
+
+
+router_interruptor = APIRouter(prefix="/chatbot/interruptor", tags=["Biblioteca do chatbot"],
+                               dependencies=[Depends(exigir_admin)])
+
+
+class Interruptor(BaseModel):
+    """Só o que for enviado muda."""
+    ligado: bool = False
+    mensagem: str = Field("", max_length=500)
+    teto_diario: int = Field(0, ge=0, le=100_000)
+
+
+def _interruptor(db: Session) -> dict:
+    C = models.ChatConfiguracao
+    campos = ("ligado", "mensagem", "teto_diario", "atualizado_por", "atualizado_em")
+    historico = [{c: getattr(v, c) for c in ("id", *campos)}
+                 for v in db.query(C).order_by(C.id.desc()).limit(20)]
+    vigente = interruptor.atual(db)
+    return {**{c: getattr(vigente, c) for c in campos},
+            "disponivel": interruptor.disponivel(db),
+            "perguntas_hoje": interruptor.perguntas_hoje(db), "historico": historico}
+
+
+@router_interruptor.get("")
+def ler_interruptor(db: Session = Depends(get_db)):
+    return _interruptor(db)
+
+
+@router_interruptor.patch("")
+def alterar_interruptor(corpo: Interruptor, db: Session = Depends(get_db),
+                        usuario: dict = Depends(exigir_admin)):
+    interruptor.alterar(db, usuario["sub"], **corpo.model_dump(exclude_unset=True))
+    db.commit()
+    return _interruptor(db)

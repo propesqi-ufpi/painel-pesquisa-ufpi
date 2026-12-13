@@ -19,6 +19,7 @@ const json = (metodo, corpo) => ({
   body: JSON.stringify(corpo),
 })
 
+export const situacao = () => chamar('/situacao').then((r) => r.json())
 export const criarSessao = () => chamar('/sessoes', { method: 'POST' }).then((r) => r.json())
 export const lerSessao = (id) => chamar(`/sessoes/${id}`).then((r) => r.json())
 export const apagarSessao = (id) => chamar(`/sessoes/${id}`, { method: 'DELETE' })

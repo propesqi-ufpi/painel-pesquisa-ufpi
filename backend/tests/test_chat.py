@@ -3,6 +3,8 @@ import json
 
 import pytest
 
+from app import models
+from app.chatbot import interruptor
 from app.chatbot.busca import Resultado
 from app.chatbot.fluxo import conferir_citacoes, reescrever
 from app.chatbot.gerador import Geracao
@@ -29,8 +31,11 @@ class Falso:
 
 
 @pytest.fixture
-def assistente(client, monkeypatch):
-    monkeypatch.setenv("CHAT_ATIVO", "1")
+def assistente(client):
+    with TestingSessionLocal() as db:
+        db.query(models.ChatUso).delete()
+        interruptor.alterar(db, "teste", ligado=True, teto_diario=0)
+        db.commit()
     consultas = []
     cenario = {"gerador": Falso("Até ", "04/05 [1]", " [9]."), "achados": [TRECHO]}
 
@@ -142,9 +147,16 @@ def test_avaliar_e_apagar(client, assistente):
     assert client.get(f"/chat/sessoes/{sessao}").status_code == 404
 
 
-def test_desligado_por_padrao(client, monkeypatch):
-    monkeypatch.delenv("CHAT_ATIVO", raising=False)
-    assert client.post("/chat/sessoes").status_code == 503
+def test_teto_atingido_nao_chama_o_modelo(client, assistente):
+    sessao = nova(client)
+    with TestingSessionLocal() as db:
+        interruptor.alterar(db, "teste", teto_diario=1)
+        db.commit()
+    perguntar(client, sessao, "Qual o prazo?")
+    r = client.post(f"/chat/sessoes/{sessao}/mensagens", json={"texto": "E o valor?"})
+    assert r.status_code == 503 and r.json()["detail"] == interruptor.MENSAGEM_PADRAO
+    assert len(assistente["gerador"].mensagens) == 1
+    assert len(client.get(f"/chat/sessoes/{sessao}").json()["mensagens"]) == 2
 
 
 def test_fechar_a_pagina_cancela_a_geracao(monkeypatch):

@@ -5,6 +5,7 @@ import ItemConversa from '../components/chat/ItemConversa'
 import Mensagem from '../components/chat/Mensagem'
 import { Brasao } from '../components/Marca'
 import SeletorTema from '../components/SeletorTema'
+import { situacao as lerSituacao } from '../api/chat'
 import * as loja from '../stores/conversas'
 import { useConversas } from '../stores/conversas'
 
@@ -27,6 +28,14 @@ export default function Assistente() {
   const [gaveta, setGaveta] = useState(false)
   const fim = useRef(null)
   const respondendo = parcial !== null
+  const [indisponivel, setIndisponivel] = useState(null) // mensagem do administrador
+
+  // Consultada ao abrir e de novo após um erro: pode ter sido desligado no meio.
+  useEffect(() => {
+    lerSituacao()
+      .then((s) => setIndisponivel(s.disponivel ? null : s.mensagem))
+      .catch(() => {}) // sem resposta, o envio mostra o erro
+  }, [erro])
 
   const { id: idDoEndereco } = useParams()
   const navegar = useNavigate()
@@ -119,6 +128,11 @@ export default function Assistente() {
         <main className={`${gaveta ? 'hidden md:flex' : 'flex'} flex-1 min-w-0 flex-col`}>
           <div className="flex-1 overflow-y-auto px-3 py-4">
             <div className="max-w-3xl mx-auto">
+              {indisponivel && (
+                <p role="status" className="mb-3 rounded-lg border border-borda bg-superficie px-4 py-3 text-sm">
+                  {indisponivel}
+                </p>
+              )}
               {mensagens.length === 0 && !respondendo && (
                 <div className="text-center mt-8">
                   <h2 className="text-lg font-semibold">Pergunte sobre os programas de iniciação científica</h2>
@@ -131,7 +145,8 @@ export default function Assistente() {
                         <button
                           type="button"
                           onClick={() => loja.enviar(e)}
-                          className="rounded-full border border-borda bg-superficie px-4 py-2 text-sm hover:bg-azul-suave"
+                          disabled={!!indisponivel}
+                          className="rounded-full border border-borda bg-superficie px-4 py-2 text-sm hover:bg-azul-suave disabled:opacity-50"
                         >
                           {e}
                         </button>
@@ -151,7 +166,7 @@ export default function Assistente() {
                       {semResposta && (
                         <li className="self-end text-xs text-texto-suave">
                           Pergunta sem resposta: interrompida ou com falha.
-                          {ultima && (
+                          {ultima && !indisponivel && (
                             <button
                               type="button"
                               onClick={() => loja.enviar(m.texto)}
@@ -180,7 +195,7 @@ export default function Assistente() {
             className="border-t border-borda bg-superficie px-3 py-3"
             onSubmit={(e) => {
               e.preventDefault()
-              loja.enviar(rascunho)
+              if (!indisponivel) loja.enviar(rascunho)
             }}
           >
             <div className="max-w-3xl mx-auto">
@@ -197,7 +212,7 @@ export default function Assistente() {
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                       e.preventDefault()
-                      loja.enviar(rascunho)
+                      if (!indisponivel) loja.enviar(rascunho)
                     }
                   }}
                   rows={2}
@@ -218,7 +233,7 @@ export default function Assistente() {
                   <button
                     type="submit"
                     aria-label="Enviar"
-                    disabled={!rascunho.trim()}
+                    disabled={!rascunho.trim() || !!indisponivel}
                     className="rounded-lg bg-azul text-sobre-azul p-3 disabled:opacity-50"
                   >
                     <SendHorizontal className="w-5 h-5" aria-hidden="true" />

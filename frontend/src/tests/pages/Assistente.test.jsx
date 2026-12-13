@@ -11,6 +11,7 @@ vi.mock('../../api/chat', () => ({
   lerSessao: vi.fn(),
   apagarSessao: vi.fn(),
   renomearSessao: vi.fn(),
+  situacao: vi.fn(),
   avaliar: vi.fn(),
   perguntar: vi.fn(),
 }))
@@ -55,6 +56,7 @@ describe('Assistente', () => {
     chat.criarSessao.mockResolvedValue({ id: 'abc' })
     chat.perguntar.mockResolvedValue(RESPOSTA)
     chat.avaliar.mockResolvedValue()
+    chat.situacao.mockResolvedValue({ disponivel: true, mensagem: null })
     chat.apagarSessao.mockResolvedValue()
     chat.renomearSessao.mockResolvedValue({})
     chat.lerSessao.mockResolvedValue({ mensagens: [] })
@@ -234,5 +236,15 @@ describe('Assistente', () => {
     expect(chat.perguntar).toHaveBeenCalledWith('um', 'Qual o prazo?', expect.anything())
     expect(screen.getAllByText('Qual o prazo?', { selector: 'li' })).toHaveLength(1)
     expect(screen.queryByText(/sem resposta/)).not.toBeInTheDocument()
+  })
+
+  it('mostra a mensagem do administrador e não envia quando indisponível', async () => {
+    chat.situacao.mockResolvedValue({ disponivel: false, mensagem: 'Voltamos na segunda.' })
+    abrirPagina()
+    expect(await screen.findByText('Voltamos na segunda.')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Sua pergunta'), { target: { value: 'Qual o prazo?' } })
+    expect(screen.getByLabelText('Enviar')).toBeDisabled()
+    fireEvent.keyDown(screen.getByLabelText('Sua pergunta'), { key: 'Enter' })
+    expect(chat.criarSessao).not.toHaveBeenCalled()
   })
 })

@@ -5,11 +5,12 @@ quem recebe o endereço /assistente/{id} lê e altera a conversa.
 
 Rotas, sob /chat (422 quando o corpo ou o campo é inválido):
 
-    POST   /sessoes                        cria; 201 {id}; 503 desligado
+    GET    /situacao                       {disponivel, mensagem}
+    POST   /sessoes                        cria; 201 {id}; 503 indisponível
     GET    /sessoes/{id}                   {id, titulo, mensagens}; 404
     PATCH  /sessoes/{id}                   {titulo}; 200 {id, titulo}; 404
     DELETE /sessoes/{id}                   204; 404
-    POST   /sessoes/{id}/mensagens         {texto}; fluxo abaixo; 404, 503 desligado
+    POST   /sessoes/{id}/mensagens         {texto}; fluxo abaixo; 404, 503 indisponível
     PUT    .../mensagens/{n}/avaliacao     {nota: -1|0|1}; 204; 404
 
 Mensagem: {id, papel, texto, fontes, encaminhada, avaliacao}, com as fontes como
@@ -42,7 +43,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app import models
-from app.chatbot import orientacoes
+from app.chatbot import interruptor, orientacoes
 from app.chatbot.busca import buscar
 from app.chatbot.fluxo import montar_fluxo
 from app.chatbot.gerador import GeradorOllama, GeradorResposta
@@ -57,10 +58,14 @@ FALHA = "Não foi possível responder agora. Tente novamente em instantes."
 _ocupadas = 0
 
 
-def exigir_ativo():
-    """Desligado por padrão; o interruptor do administrador é a CHT-17."""
-    if os.getenv("CHAT_ATIVO") != "1":
-        raise HTTPException(status_code=503, detail="O assistente está desligado.")
+def _indisponivel(db: Session) -> HTTPException:
+    return HTTPException(status_code=503, detail=interruptor.atual(db).mensagem)
+
+
+def exigir_ativo(db: Session = Depends(get_db)):
+    """Desligado pelo administrador ou parado pelo teto diário: o modelo não é chamado."""
+    if not interruptor.disponivel(db):
+        raise _indisponivel(db)
 
 
 def get_fabrica():
@@ -132,6 +137,12 @@ def limpar_antigas(db: Session):
               .filter(models.ChatSessao.atualizada_em < limite)]
     if velhas:
         _apagar(db, velhas)
+
+
+@router.get("/situacao")
+def situacao(db: Session = Depends(get_db)):
+    livre = interruptor.disponivel(db)
+    return {"disponivel": livre, "mensagem": None if livre else interruptor.atual(db).mensagem}
 
 
 @router.post("/sessoes", status_code=201, dependencies=[Depends(exigir_ativo)])
@@ -265,6 +276,8 @@ def perguntar(
     if not texto:
         raise HTTPException(status_code=422, detail="Escreva uma pergunta")
     sessao = _sessao(db, sessao_id)
+    if not interruptor.contar_pergunta(db):
+        raise _indisponivel(db)
     mensagens = _mensagens(db, sessao_id)
     historico = _historico(mensagens, int(os.getenv("CHAT_TROCAS") or 3))
     # Nova tentativa da pergunta que ficou sem resposta: não grava outra vez.

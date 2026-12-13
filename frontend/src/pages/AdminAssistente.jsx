@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Documentos from '../components/assistente/Documentos'
+import Interruptor from '../components/assistente/Interruptor'
 import Orientacoes from '../components/assistente/Orientacoes'
 
 const ABAS = [
@@ -14,6 +15,7 @@ export default function AdminAssistente() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-3">
+      <Interruptor />
       <div className="flex flex-wrap items-center gap-2">
         {ABAS.map(([id, rotulo]) => (
           <button

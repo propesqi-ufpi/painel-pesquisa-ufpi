@@ -10,12 +10,17 @@ vi.mock('../../api/biblioteca', () => ({
   textoDocumento: vi.fn(),
   lerOrientacoes: vi.fn(),
   salvarOrientacoes: vi.fn(),
+  lerInterruptor: vi.fn(),
+  alterarInterruptor: vi.fn(),
   mensagemDeErro: () => 'falhou',
 }))
 
 const DOC = {
   id: 3, titulo: 'Aditivo novo', tipo: 'aditivo', programa: 'pibic', data_publicacao: '2026-05-01',
   estado: 'indexado', trechos: 2, ativo: false,
+}
+const DESLIGADO = {
+  ligado: false, disponivel: false, mensagem: 'Indisponível.', teto_diario: 0, perguntas_hoje: 1, historico: [],
 }
 const abrir = () => render(<MemoryRouter><AdminAssistente /></MemoryRouter>)
 
@@ -26,6 +31,8 @@ describe('AdminAssistente', () => {
     api.alterarDocumento.mockResolvedValue({})
     api.lerOrientacoes.mockResolvedValue({ instrucoes: 'Seja breve.', informacoes: '', historico: [] })
     api.salvarOrientacoes.mockResolvedValue({})
+    api.lerInterruptor.mockResolvedValue(DESLIGADO)
+    api.alterarInterruptor.mockResolvedValue({ ...DESLIGADO, ligado: true, disponivel: true })
   })
 
   it('mostra o texto extraído e ativa o documento', async () => {
@@ -48,5 +55,16 @@ describe('AdminAssistente', () => {
         instrucoes: 'Seja breve.',
         informacoes: 'Atendimento às 8h.',
       }))
+  })
+
+  it('liga o assistente e salva mensagem e teto', async () => {
+    abrir()
+    fireEvent.click(await screen.findByRole('button', { name: 'Ligar' }))
+    await waitFor(() => expect(api.alterarInterruptor).toHaveBeenCalledWith({ ligado: true }))
+    expect(await screen.findByRole('button', { name: 'Desligar' })).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText(/Teto diário/), { target: { value: '200' } })
+    fireEvent.click(screen.getByText('Salvar mensagem e teto'))
+    await waitFor(() =>
+      expect(api.alterarInterruptor).toHaveBeenCalledWith({ mensagem: 'Indisponível.', teto_diario: 200 }))
   })
 })
