@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Assistente from '../../pages/Assistente'
 import * as chat from '../../api/chat'
+import { reiniciar } from '../../stores/conversas'
 
 vi.mock('../../api/chat', () => ({
   criarSessao: vi.fn(),
@@ -28,6 +29,7 @@ describe('Assistente', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     localStorage.clear()
+    reiniciar()
     chat.criarSessao.mockResolvedValue({ id: 'abc' })
     chat.perguntar.mockResolvedValue(RESPOSTA)
     chat.avaliar.mockResolvedValue()
@@ -49,6 +51,73 @@ describe('Assistente', () => {
     escrever('Qual o prazo?')
     fireEvent.click(await screen.findByLabelText('Resposta útil'))
     await waitFor(() => expect(chat.avaliar).toHaveBeenCalledWith('abc', 7, 1))
+  })
+
+  /** `perguntar` que fica em andamento até o teste mandar terminar. */
+  function emEspera() {
+    const controle = {}
+    chat.perguntar.mockImplementation((id, texto, opcoes) => {
+      controle.opcoes = opcoes
+      return new Promise((resolve) => {
+        controle.terminar = () => resolve(RESPOSTA)
+      })
+    })
+    return controle
+  }
+
+  it('mostra a etapa e as fontes antes do texto', async () => {
+    const geracao = emEspera()
+    render(<Assistente />)
+    escrever('Qual o prazo?')
+    await waitFor(() => expect(geracao.opcoes).toBeDefined())
+    act(() => {
+      geracao.opcoes.aoFontes([{ ...RESPOSTA.fontes[0], citada: false }])
+      geracao.opcoes.aoEtapa('fila')
+    })
+    expect(screen.getByText(/Na fila/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '[1] Aditivo nº 3, p. 1' })).toBeInTheDocument()
+    act(() => geracao.opcoes.aoPedaco('Até '))
+    expect(await screen.findByText('Até')).toBeInTheDocument()
+    await act(async () => geracao.terminar())
+  })
+
+  it('continua respondendo ao trocar de conversa e ao sair da página', async () => {
+    const geracao = emEspera()
+    const pagina = render(<Assistente />)
+    escrever('Primeira pergunta')
+    await waitFor(() => expect(geracao.opcoes).toBeDefined())
+    expect(screen.queryByLabelText('Enviar')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByText('Nova conversa'))
+    expect(screen.getByLabelText('Enviar')).toBeInTheDocument()
+    expect(screen.getByText('Respondendo: Primeira pergunta')).toBeInTheDocument()
+    pagina.unmount()
+    expect(geracao.opcoes.signal.aborted).toBe(false)
+    await act(async () => geracao.terminar())
+
+    chat.lerSessao.mockResolvedValue({ mensagens: [{ id: 6, papel: 'usuario', texto: 'Primeira pergunta' }, RESPOSTA] })
+    render(<Assistente />)
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Primeira pergunta' })))
+    expect(screen.getByText('04/05/2026')).toBeInTheDocument()
+  })
+
+  it('interrompe no servidor e avisa antes de fechar a página', async () => {
+    const geracao = emEspera()
+    render(<Assistente />)
+    escrever('Qual o prazo?')
+    await waitFor(() => expect(geracao.opcoes).toBeDefined())
+    const fechar = () => {
+      const evento = new Event('beforeunload', { cancelable: true })
+      window.dispatchEvent(evento)
+      return evento.defaultPrevented
+    }
+    expect(fechar()).toBe(true)
+
+    fireEvent.click(screen.getByLabelText('Interromper resposta'))
+    expect(geracao.opcoes.signal.aborted).toBe(true)
+    expect(fechar()).toBe(false)
+    await act(async () => geracao.terminar())
+    expect(screen.queryByText('04/05/2026')).not.toBeInTheDocument()
   })
 
   it('mostra o erro e devolve a pergunta ao campo', async () => {

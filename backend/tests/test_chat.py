@@ -64,7 +64,10 @@ def perguntar(client, sessao, texto):
 def test_resposta_em_eventos_e_no_historico(client, assistente):
     sessao = nova(client)
     eventos = perguntar(client, sessao, "Até quando vai a inscrição do PIBITI?")
-    assert [e["type"] for e in eventos] == ["token", "token", "token", "message"]
+    assert [e["type"] for e in eventos] == [
+        "stage", "sources", "stage", "token", "token", "token", "message"]
+    assert [e["content"] for e in eventos if e["type"] == "stage"] == ["buscando", "gerando"]
+    assert eventos[1]["content"][0]["documento"] == "Edital PIBITI"
     final = eventos[-1]["content"]
     assert final["texto"] == "Até 04/05 [1]."  # a citação [9] não existe
     assert final["fontes"] == [{"n": 1, "documento": "Edital PIBITI", "pagina": 3,
@@ -86,16 +89,16 @@ def test_continuacao_usa_a_pergunta_anterior(client, assistente):
 def test_sem_trecho_nao_chama_o_modelo(client, assistente):
     assistente["achados"] = []
     eventos = perguntar(client, nova(client), "Qual a capital da França?")
-    assert [e["type"] for e in eventos] == ["message"]
-    assert eventos[0]["content"]["texto"] == ENCAMINHAMENTO
+    assert [e["type"] for e in eventos] == ["stage", "message"]
+    assert eventos[-1]["content"]["texto"] == ENCAMINHAMENTO
     assert not assistente["gerador"].mensagens
 
 
 def test_nao_encontrado_nao_vaza_no_fluxo(client, assistente):
     assistente["gerador"] = Falso("NAO_", "ENCONTR", "ADO")
     eventos = perguntar(client, nova(client), "Qual o valor da bolsa?")
-    assert [e["type"] for e in eventos] == ["message"]
-    assert eventos[0]["content"]["encaminhada"]
+    assert "token" not in [e["type"] for e in eventos]
+    assert eventos[-1]["content"]["encaminhada"] and not eventos[-1]["content"]["fontes"]
 
 
 def test_erro_interno_nao_vaza(client, assistente):
@@ -129,7 +132,7 @@ def test_fechar_a_pagina_cancela_a_geracao(monkeypatch):
     class Demorado:
         async def astream(self, *args, **kwargs):
             try:
-                yield "custom", "a"
+                yield "custom", ("token", "a")
                 await asyncio.sleep(60)
             except asyncio.CancelledError:
                 estado["cancelada"] = True
@@ -145,6 +148,23 @@ def test_fechar_a_pagina_cancela_a_geracao(monkeypatch):
     monkeypatch.setattr(chat, "INTERVALO_VIVO", 0.01)
     asyncio.run(cenario())
     assert estado["cancelada"] and chat._ocupadas == 0
+
+
+def test_avisa_quando_vai_esperar_na_fila():
+    async def cenario():
+        avisos = []
+        async with chat._vaga(lambda: avisos.append("primeira")):
+            async def outra():
+                async with chat._vaga(lambda: avisos.append("segunda")):
+                    pass
+
+            tarefa = asyncio.create_task(outra())
+            await asyncio.sleep(0.05)
+            assert not tarefa.done() and avisos == ["segunda"]
+        await tarefa
+
+    asyncio.run(cenario())
+    assert chat._ocupadas == 0
 
 
 def test_reescrever_e_citacoes():

@@ -25,8 +25,11 @@ export const apagarSessao = (id) => chamar(`/sessoes/${id}`, { method: 'DELETE' 
 export const avaliar = (id, mensagem, nota) =>
   chamar(`/sessoes/${id}/mensagens/${mensagem}/avaliacao`, json('PUT', { nota }))
 
-/** Lê o fluxo, avisa cada pedaço em `aoPedaco` e devolve a mensagem final. */
-export async function perguntar(id, texto, { aoPedaco, signal } = {}) {
+/**
+ * Lê o fluxo, avisa o andamento e devolve a mensagem final.
+ * Contrato dos eventos em backend/app/routers/chat.py; tipos desconhecidos são ignorados.
+ */
+export async function perguntar(id, texto, { aoPedaco, aoEtapa, aoFontes, signal } = {}) {
   const resposta = await chamar(`/sessoes/${id}/mensagens`, { ...json('POST', { texto }), signal })
   const leitor = resposta.body.getReader()
   const decodificador = new TextDecoder()
@@ -42,6 +45,8 @@ export async function perguntar(id, texto, { aoPedaco, signal } = {}) {
       if (!linha.startsWith('data: ') || linha === 'data: [DONE]') continue
       const { type, content } = JSON.parse(linha.slice(6))
       if (type === 'token') aoPedaco?.(content)
+      else if (type === 'stage') aoEtapa?.(content)
+      else if (type === 'sources') aoFontes?.(content)
       else if (type === 'message') final = content
       else if (type === 'error') throw new Error(content)
     }

@@ -2,6 +2,18 @@
 
 O id da sessão é um UUID aleatório que só o navegador de quem perguntou conhece;
 não há listagem de sessões.
+
+Resposta a POST /chat/sessoes/{id}/mensagens (text/event-stream). Cada evento é
+`data: {"type": ..., "content": ...}`; o cliente ignora tipos que não conhece.
+
+    stage    etapa atual: "buscando", "fila" (modelo ocupado) ou "gerando"
+    sources  trechos consultados, antes da geração: [{n, documento, pagina, url, citada}]
+    token    pedaço do texto, só para exibição provisória
+    message  mensagem final gravada; substitui os pedaços e as fontes anteriores
+    error    frase para a pessoa; não há message depois
+
+`data: [DONE]` encerra o fluxo, e `: vivo` mantém a conexão aberta. Fechar a
+conexão cancela a geração.
 """
 import asyncio
 import json
@@ -139,10 +151,13 @@ def avaliar(sessao_id: str, mensagem_id: int, corpo: Avaliacao, db: Session = De
 
 
 @asynccontextmanager
-async def _vaga():
+async def _vaga(avisar):
     """Limita gerações simultâneas (CHAT_SIMULTANEAS): o modelo local não aguenta várias."""
     global _ocupadas
-    while _ocupadas >= int(os.getenv("CHAT_SIMULTANEAS") or 1):
+    limite = int(os.getenv("CHAT_SIMULTANEAS") or 1)
+    if _ocupadas >= limite:
+        avisar()
+    while _ocupadas >= limite:
         await asyncio.sleep(0.25)
     _ocupadas += 1
     try:
@@ -179,13 +194,12 @@ async def _transmitir(fluxo, entrada: dict, fabrica, sessao_id: str):
 
     async def produzir():
         try:
-            async with _vaga():
-                estado = {}
-                async for modo, dado in fluxo.astream(entrada, stream_mode=["custom", "values"]):
-                    if modo == "custom":
-                        fila.put_nowait(_evento("token", dado))
-                    else:
-                        estado = dado
+            estado = {}
+            async for modo, dado in fluxo.astream(entrada, stream_mode=["custom", "values"]):
+                if modo == "custom":
+                    fila.put_nowait(_evento(*dado))
+                else:
+                    estado = dado
             if final := await asyncio.to_thread(_gravar_resposta, fabrica, sessao_id, estado):
                 fila.put_nowait(_evento("message", final))
         except Exception:
@@ -229,7 +243,8 @@ def perguntar(
     db.add(models.ChatMensagem(sessao_id=sessao_id, papel="usuario", texto=texto))
     db.commit()
     vigente = orientacoes.atual(db)
-    fluxo = montar_fluxo(buscador, gerador, orientacoes=vigente.instrucoes if vigente else "")
+    fluxo = montar_fluxo(buscador, gerador, orientacoes=vigente.instrucoes if vigente else "",
+                         vaga=_vaga)
     return StreamingResponse(
         _transmitir(fluxo, {"pergunta": texto, "historico": historico},
                     fabrica, sessao_id),

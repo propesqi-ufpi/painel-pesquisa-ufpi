@@ -4,9 +4,13 @@ entender → buscar → limiar → responder | encaminhar → conferir
 
 A busca não é decidida pelo modelo: abaixo do limiar ele nem é chamado. O
 histórico vem das nossas tabelas (sem checkpointer).
+
+Os nós avisam o andamento pelo `writer`, em pares (tipo, conteúdo): os tipos
+`stage`, `sources` e `token` do contrato descrito em app/routers/chat.py.
 """
 import os
 import re
+from contextlib import nullcontext
 from typing import Callable, TypedDict
 
 from langgraph.graph import END, START, StateGraph
@@ -81,11 +85,15 @@ def conferir_citacoes(texto: str, uteis: list[Resultado]) -> tuple[str, list[dic
 
 
 def montar_fluxo(buscar: Callable[[str], list[Resultado]], gerador: GeradorResposta,
-                 limiar: float = LIMIAR, orientacoes: str = ""):
+                 limiar: float = LIMIAR, orientacoes: str = "", vaga=None):
+    """`vaga(avisar)` devolve o contexto que limita gerações; chama `avisar` se for esperar."""
+    vaga = vaga or (lambda avisar: nullcontext())
+
     def entender(estado: Estado):
         return {"consulta": reescrever(estado["pergunta"], estado.get("historico", []))}
 
-    def procurar(estado: Estado):
+    def procurar(estado: Estado, writer: StreamWriter):
+        writer(("stage", "buscando"))
         # Se a pergunta completada não achar nada, a anterior atrapalhou: tenta a original.
         for consulta in dict.fromkeys([estado["consulta"], estado["pergunta"]]):
             if uteis := [t for t in buscar(consulta) if t.cobertura >= limiar]:
@@ -94,19 +102,22 @@ def montar_fluxo(buscar: Callable[[str], list[Resultado]], gerador: GeradorRespo
 
     async def responder(estado: Estado, writer: StreamWriter):
         texto, geracao, liberado = "", Geracao(""), False
-        async for pedaco in gerador.transmitir(instrucoes_com(orientacoes), _com_historico(estado)):
-            if isinstance(pedaco, Geracao):
-                geracao = pedaco
-                continue
-            texto += pedaco
-            if liberado:
-                writer(pedaco)
-            else:
-                # Segura o começo enquanto ele puder ser o aviso de "não encontrado".
-                inicio = texto.lstrip()
-                if not (SEM_RESPOSTA.startswith(inicio) or inicio.startswith(SEM_RESPOSTA)):
-                    liberado = True
-                    writer(texto)
+        writer(("sources", conferir_citacoes("", estado["uteis"])[1]))
+        async with vaga(lambda: writer(("stage", "fila"))):
+            writer(("stage", "gerando"))
+            async for pedaco in gerador.transmitir(instrucoes_com(orientacoes), _com_historico(estado)):
+                if isinstance(pedaco, Geracao):
+                    geracao = pedaco
+                    continue
+                texto += pedaco
+                if liberado:
+                    writer(("token", pedaco))
+                else:
+                    # Segura o começo enquanto ele puder ser o aviso de "não encontrado".
+                    inicio = texto.lstrip()
+                    if not (SEM_RESPOSTA.startswith(inicio) or inicio.startswith(SEM_RESPOSTA)):
+                        liberado = True
+                        writer(("token", texto))
         return {"texto": texto.strip(), "geracao": geracao}
 
     def encaminhar(estado: Estado):

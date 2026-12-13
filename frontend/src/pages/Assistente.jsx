@@ -1,130 +1,43 @@
 import { useEffect, useRef, useState } from 'react'
-import { Menu, Plus, SendHorizontal, Square, Trash2, X } from 'lucide-react'
-import * as chat from '../api/chat'
+import { Loader2, Menu, Plus, SendHorizontal, Square, Trash2, X } from 'lucide-react'
 import Mensagem from '../components/chat/Mensagem'
 import { Brasao } from '../components/Marca'
 import SeletorTema from '../components/SeletorTema'
+import * as loja from '../stores/conversas'
+import { useConversas } from '../stores/conversas'
 
-const CHAVE = 'chat.conversas' // só neste navegador: [{ id, titulo }]
 const EXEMPLOS = [
   'Até quando vai a inscrição do PIBITI 2026?',
   'Quais os requisitos para ser bolsista do PIBIC?',
   'Como cadastrar um projeto de pesquisa?',
 ]
 
-function lerConversas() {
-  try {
-    return JSON.parse(localStorage.getItem(CHAVE)) ?? []
-  } catch {
-    return []
-  }
+// Texto exibido enquanto não chega o primeiro pedaço da resposta (evento `stage`).
+const ETAPAS = {
+  buscando: 'Buscando nos documentos…',
+  fila: 'Na fila: o assistente está terminando outra resposta…',
+  gerando: 'Escrevendo a resposta…',
 }
 
 export default function Assistente() {
-  const [conversas, setConversas] = useState(lerConversas)
-  const [atual, setAtual] = useState(null)
-  const [mensagens, setMensagens] = useState([])
-  const [texto, setTexto] = useState('')
-  const [parcial, setParcial] = useState(null) // null: nada sendo respondido
-  const [erro, setErro] = useState('')
+  const { lista, atual, conversas, conversa } = useConversas()
+  const { mensagens, rascunho, erro, parcial, etapa, fontes } = conversa
   const [gaveta, setGaveta] = useState(false)
-  const controle = useRef(null)
   const fim = useRef(null)
   const respondendo = parcial !== null
 
   useEffect(() => {
-    try {
-      localStorage.setItem(CHAVE, JSON.stringify(conversas))
-    } catch {
-      // Sem storage, o histórico vale só enquanto a página estiver aberta.
-    }
-  }, [conversas])
-
-  useEffect(() => {
     fim.current?.scrollIntoView?.({ block: 'end' })
-  }, [mensagens, parcial])
-
-  useEffect(() => () => controle.current?.abort(), [])
-
-  function interromper() {
-    controle.current?.abort()
-    controle.current = null
-    setParcial(null)
-  }
+  }, [atual, mensagens, parcial])
 
   function nova() {
-    interromper()
-    setAtual(null)
-    setMensagens([])
-    setErro('')
+    loja.nova()
     setGaveta(false)
   }
 
-  async function abrir(id) {
-    nova()
-    setAtual(id)
-    try {
-      setMensagens((await chat.lerSessao(id)).mensagens)
-    } catch (e) {
-      if (e.status === 404) setConversas((c) => c.filter((x) => x.id !== id))
-      setErro(e.message)
-    }
-  }
-
-  async function apagar(id) {
-    try {
-      await chat.apagarSessao(id)
-    } catch (e) {
-      if (e.status !== 404) return setErro(e.message)
-    }
-    setConversas((c) => c.filter((x) => x.id !== id))
-    if (id === atual) nova()
-  }
-
-  async function enviar(pergunta) {
-    pergunta = pergunta.trim()
-    if (!pergunta || respondendo) return
-    setErro('')
-    setTexto('')
-    setParcial('')
-    setMensagens((m) => [...m, { papel: 'usuario', texto: pergunta }])
-    const meu = new AbortController()
-    controle.current = meu
-    // Se outra conversa foi aberta no meio do caminho, a resposta é descartada.
-    const vigente = () => controle.current === meu
-    try {
-      let id = atual
-      if (!id) {
-        id = (await chat.criarSessao()).id
-        if (!vigente()) return
-        setAtual(id)
-        setConversas((c) => [{ id, titulo: pergunta.slice(0, 80) }, ...c])
-      }
-      const final = await chat.perguntar(id, pergunta, {
-        signal: meu.signal,
-        aoPedaco: (p) => vigente() && setParcial((atualizado) => atualizado + p),
-      })
-      if (vigente()) setMensagens((m) => [...m, final])
-    } catch (e) {
-      if (vigente()) {
-        setErro(e.message)
-        setTexto(pergunta)
-      }
-    } finally {
-      if (vigente()) {
-        controle.current = null
-        setParcial(null)
-      }
-    }
-  }
-
-  async function avaliar(mensagem, nota) {
-    try {
-      await chat.avaliar(atual, mensagem.id, nota)
-      setMensagens((m) => m.map((x) => (x.id === mensagem.id ? { ...x, avaliacao: nota || null } : x)))
-    } catch (e) {
-      setErro(e.message)
-    }
+  function abrir(id) {
+    setGaveta(false)
+    loja.abrir(id)
   }
 
   return (
@@ -160,26 +73,36 @@ export default function Assistente() {
             <Plus className="w-4 h-4" aria-hidden="true" /> Nova conversa
           </button>
           <ul className="space-y-1">
-            {conversas.map((c) => (
-              <li key={c.id} className={`flex items-center rounded-lg ${c.id === atual ? 'bg-azul-suave' : ''}`}>
-                <button
-                  type="button"
-                  aria-current={c.id === atual ? 'page' : undefined}
-                  onClick={() => abrir(c.id)}
-                  className="flex-1 min-w-0 truncate text-left text-sm px-2.5 py-2"
-                >
-                  {c.titulo}
-                </button>
-                <button
-                  type="button"
-                  aria-label={`Apagar conversa: ${c.titulo}`}
-                  onClick={() => apagar(c.id)}
-                  className="p-2 text-texto-suave hover:text-perigo"
-                >
-                  <Trash2 className="w-4 h-4" aria-hidden="true" />
-                </button>
-              </li>
-            ))}
+            {lista.map((c) => {
+              const estado = Object.values(conversas).find((x) => x.id === c.id)
+              const ativa = conversa.id === c.id
+              return (
+                <li key={c.id} className={`flex items-center rounded-lg ${ativa ? 'bg-azul-suave' : ''}`}>
+                  <button
+                    type="button"
+                    aria-current={ativa ? 'page' : undefined}
+                    onClick={() => abrir(c.id)}
+                    className="flex-1 min-w-0 truncate text-left text-sm px-2.5 py-2"
+                  >
+                    {c.titulo}
+                  </button>
+                  {estado && estado.parcial !== null && (
+                    <span role="status" className="shrink-0" title="Respondendo">
+                      <Loader2 className="w-4 h-4 animate-spin text-texto-suave" aria-hidden="true" />
+                      <span className="sr-only">Respondendo: {c.titulo}</span>
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    aria-label={`Apagar conversa: ${c.titulo}`}
+                    onClick={() => loja.apagar(c.id)}
+                    className="p-2 text-texto-suave hover:text-perigo"
+                  >
+                    <Trash2 className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                </li>
+              )
+            })}
           </ul>
           <p className="mt-auto text-xs text-texto-suave">
             As conversas ficam ligadas a este navegador, sem identificar você. Não escreva CPF,
@@ -201,7 +124,7 @@ export default function Assistente() {
                       <li key={e}>
                         <button
                           type="button"
-                          onClick={() => enviar(e)}
+                          onClick={() => loja.enviar(e)}
                           className="rounded-full border border-borda bg-superficie px-4 py-2 text-sm hover:bg-azul-suave"
                         >
                           {e}
@@ -213,10 +136,13 @@ export default function Assistente() {
               )}
               <ol className="flex flex-col gap-3" aria-live="polite" aria-busy={respondendo}>
                 {mensagens.map((m, i) => (
-                  <Mensagem key={m.id ?? `p${i}`} mensagem={m} aoAvaliar={avaliar} />
+                  <Mensagem key={m.id ?? `p${i}`} mensagem={m} aoAvaliar={loja.avaliar} />
                 ))}
                 {respondendo && (
-                  <Mensagem emFluxo mensagem={{ papel: 'assistente', texto: parcial || 'Consultando os documentos…' }} />
+                  <Mensagem
+                    emFluxo
+                    mensagem={{ papel: 'assistente', texto: parcial || ETAPAS[etapa] || 'Enviando…', fontes }}
+                  />
                 )}
               </ol>
               <div ref={fim} />
@@ -227,7 +153,7 @@ export default function Assistente() {
             className="border-t border-borda bg-superficie px-3 py-3"
             onSubmit={(e) => {
               e.preventDefault()
-              enviar(texto)
+              loja.enviar(rascunho)
             }}
           >
             <div className="max-w-3xl mx-auto">
@@ -239,12 +165,12 @@ export default function Assistente() {
               <div className="flex items-end gap-2">
                 <textarea
                   aria-label="Sua pergunta"
-                  value={texto}
-                  onChange={(e) => setTexto(e.target.value)}
+                  value={rascunho}
+                  onChange={(e) => loja.escrever(atual, e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                       e.preventDefault()
-                      enviar(texto)
+                      loja.enviar(rascunho)
                     }
                   }}
                   rows={2}
@@ -255,7 +181,7 @@ export default function Assistente() {
                 {respondendo ? (
                   <button
                     type="button"
-                    onClick={interromper}
+                    onClick={() => loja.interromper(atual)}
                     aria-label="Interromper resposta"
                     className="rounded-lg border border-borda p-3"
                   >
@@ -265,7 +191,7 @@ export default function Assistente() {
                   <button
                     type="submit"
                     aria-label="Enviar"
-                    disabled={!texto.trim()}
+                    disabled={!rascunho.trim()}
                     className="rounded-lg bg-azul text-sobre-azul p-3 disabled:opacity-50"
                   >
                     <SendHorizontal className="w-5 h-5" aria-hidden="true" />

@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
 import Markdown from './Markdown'
 
@@ -16,7 +17,7 @@ function Fonte({ fonte }) {
   )
 }
 
-export default function Mensagem({ mensagem, aoAvaliar, emFluxo = false }) {
+function Mensagem({ mensagem, aoAvaliar, emFluxo = false }) {
   if (mensagem.papel === 'usuario') {
     return (
       <li className="self-end max-w-[85%] rounded-2xl rounded-br-sm bg-azul text-sobre-azul px-4 py-2.5 text-sm whitespace-pre-wrap break-words">
@@ -74,3 +75,6 @@ export default function Mensagem({ mensagem, aoAvaliar, emFluxo = false }) {
     </li>
   )
 }
+
+// Só redesenha a mensagem que mudou: a que está chegando muda a cada quadro.
+export default memo(Mensagem)
