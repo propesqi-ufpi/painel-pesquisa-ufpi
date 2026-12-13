@@ -153,7 +153,7 @@ def test_fechar_a_pagina_cancela_a_geracao(monkeypatch):
     class Demorado:
         async def astream(self, *args, **kwargs):
             try:
-                yield "custom", ("token", "a")
+                yield {"type": "custom", "ns": (), "data": ("token", "a")}
                 await asyncio.sleep(60)
             except asyncio.CancelledError:
                 estado["cancelada"] = True

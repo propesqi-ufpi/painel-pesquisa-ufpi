@@ -222,11 +222,12 @@ async def _transmitir(fluxo, entrada: dict, fabrica, sessao_id: str):
     async def produzir():
         try:
             estado = {}
-            async for modo, dado in fluxo.astream(entrada, stream_mode=["custom", "values"]):
-                if modo == "custom":
-                    fila.put_nowait(_evento(*dado))
+            partes = fluxo.astream(entrada, stream_mode=["custom", "values"], version="v2")
+            async for parte in partes:
+                if parte["type"] == "custom":
+                    fila.put_nowait(_evento(*parte["data"]))
                 else:
-                    estado = dado
+                    estado = parte["data"]
             if final := await asyncio.to_thread(_gravar_resposta, fabrica, sessao_id, estado):
                 fila.put_nowait(_evento("message", final))
         except Exception:
