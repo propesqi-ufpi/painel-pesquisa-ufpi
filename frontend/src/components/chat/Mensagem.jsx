@@ -1,8 +1,5 @@
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
-
-// O modelo marca ênfase com **; o resto é texto puro (nada de HTML da resposta).
-const formatar = (texto) =>
-  texto.split(/\*\*(.+?)\*\*/g).map((parte, i) => (i % 2 ? <strong key={i}>{parte}</strong> : parte))
+import Markdown from './Markdown'
 
 function Fonte({ fonte }) {
   const rotulo = `[${fonte.n}] ${fonte.documento}, p. ${fonte.pagina}`
@@ -19,7 +16,7 @@ function Fonte({ fonte }) {
   )
 }
 
-export default function Mensagem({ mensagem, aoAvaliar }) {
+export default function Mensagem({ mensagem, aoAvaliar, emFluxo = false }) {
   if (mensagem.papel === 'usuario') {
     return (
       <li className="self-end max-w-[85%] rounded-2xl rounded-br-sm bg-azul text-sobre-azul px-4 py-2.5 text-sm whitespace-pre-wrap break-words">
@@ -32,7 +29,12 @@ export default function Mensagem({ mensagem, aoAvaliar }) {
   return (
     <li className="self-start max-w-[95%] sm:max-w-[85%] rounded-2xl rounded-bl-sm bg-superficie border border-borda px-4 py-3 text-sm break-words">
       <span className="sr-only">Assistente: </span>
-      <p className="whitespace-pre-wrap leading-relaxed">{formatar(mensagem.texto)}</p>
+      {/* Enquanto chega, texto puro: Markdown pela metade embaralha a tela. */}
+      {emFluxo ? (
+        <p className="whitespace-pre-wrap leading-relaxed">{mensagem.texto}</p>
+      ) : (
+        <Markdown texto={mensagem.texto} fontes={mensagem.fontes} />
+      )}
 
       {fontes.length > 0 && (
         <div className="mt-3 border-t border-borda pt-2 text-xs text-texto-suave">

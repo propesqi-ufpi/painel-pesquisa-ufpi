@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { lazy, Suspense } from 'react'
 import { useAuth } from './context/AuthContext'
 import Layout from './components/Layout'
 import Login from './pages/Login'
@@ -13,8 +14,10 @@ import EmpresasIncubadas from './pages/EmpresasIncubadas'
 import PosGraduacao from './pages/PosGraduacao'
 import Laboratorios from './pages/Laboratorios'
 import Cadastro from './pages/Cadastro'
-import Assistente from './pages/Assistente'
 import AdminAssistente from './pages/AdminAssistente'
+
+// Carregada à parte: o painel não precisa baixar o leitor de Markdown.
+const Assistente = lazy(() => import('./pages/Assistente'))
 
 function RotaProtegida({ children }) {
   const { token } = useAuth()
@@ -27,7 +30,7 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<Login />} />
         {/* Público: quem pergunta não precisa de conta (CHT-21). */}
-        <Route path="/assistente" element={<Assistente />} />
+        <Route path="/assistente" element={<Suspense fallback={null}><Assistente /></Suspense>} />
         {/* Só quem está logado chega ao formulário; a API ainda exige admin. */}
         <Route
           path="/cadastro"

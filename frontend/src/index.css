@@ -85,6 +85,22 @@
   .pagina-topo-tres > .topo-grafico { @apply order-last sm:col-span-2 lg:order-none lg:flex-1; }
 }
 
+/* Respostas do assistente em Markdown. */
+@layer components {
+  .md > * + *        { @apply mt-2; }
+  .md h1, .md h2, .md h3, .md h4 { @apply font-semibold; }
+  .md ul             { @apply list-disc pl-5 space-y-1; }
+  .md ol             { @apply list-decimal pl-5 space-y-1; }
+  .md a              { @apply text-azul underline underline-offset-2; }
+  .md blockquote     { @apply border-l-4 border-borda pl-3 text-texto-suave; }
+  .md code           { @apply rounded bg-superficie-2 px-1 text-[0.9em]; }
+  .md pre            { @apply overflow-x-auto rounded-lg border border-borda bg-superficie-2 p-3; }
+  .md pre code       { @apply bg-transparent p-0; }
+  .md table          { @apply w-full border-collapse text-left; }
+  .md th, .md td     { @apply border border-borda px-2 py-1 align-top; }
+  .md th             { @apply bg-superficie-2 font-semibold; }
+}
+
 /* Eixos dos gráficos em Plex Condensed: nomes de centros e áreas são longos. */
 @layer components {
   .recharts-cartesian-axis-tick-value,

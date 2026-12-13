@@ -216,7 +216,7 @@ export default function Assistente() {
                   <Mensagem key={m.id ?? `p${i}`} mensagem={m} aoAvaliar={avaliar} />
                 ))}
                 {respondendo && (
-                  <Mensagem mensagem={{ papel: 'assistente', texto: parcial || 'Consultando os documentos…' }} />
+                  <Mensagem emFluxo mensagem={{ papel: 'assistente', texto: parcial || 'Consultando os documentos…' }} />
                 )}
               </ol>
               <div ref={fim} />
